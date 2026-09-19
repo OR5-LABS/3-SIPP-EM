@@ -30,9 +30,19 @@ jobs:
       - name: Run tests
         run: bash run_tests.sh
 
+      # run_tests.sh already runs run_isa.sh (it is listed in tests/expected.txt),
+      # but re-running it here surfaces the per-test PASS/FAIL/SKIP table in the
+      # job log instead of only in the uploaded artifact.
+      - name: Official riscv-tests ISA suites (report)
+        if: always()
+        run: bash run_isa.sh
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-logs
-          path: build/test-logs/
+          path: |
+            build/test-logs/
+            build/isa/*.sim.log
+            build/isa/*.cc.log

@@ -63,15 +63,26 @@
 // with no software MAC loop — the deepening from a scalar reduction (PDOT) to a
 // genuine matrix-tile MAC with a persistent int32 accumulator file.
 //
-// Reuses ONLY the shared stateless leaf cells: gandiva_pkg (types), gandiva_alu
+// MACHINE-MODE Zicsr + TRAPS: SYSTEM is a real decode, not a NOP. CSRRW/S/C
+// (and their immediate forms) read and write the shared gandiva_csr M-mode
+// register file from the DE stage; illegal instruction, ECALL and EBREAK vector
+// to mtvec with mepc/mcause/mtval set, and MRET returns to mepc. This is what
+// lets the official riscv-tests "p" environment run on this core (run_isa.sh).
+//
+// Reuses ONLY the shared leaf cells: gandiva_pkg (types), gandiva_alu
 // (RV32I/ALU math), gandiva_muldiv (M-ext), gandiva_immgen (immediates),
-// gandiva_regfile (32x32 GPRs). Everything else here is original to Prajna.
+// gandiva_regfile (32x32 GPRs), gandiva_csr (M-mode CSR file + trap/MRET).
+// Everything else here is original to Prajna.
 // ============================================================================
 `include "gandiva_pkg.sv"
 
 module prajna_core
   import gandiva_pkg::*;
-(
+#(
+  // Reset vector. prajna_soc runs from IMEM at 0 (the default); the official
+  // riscv-tests harness links its images at 0x8000_0000 and overrides this.
+  parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000
+)(
   input  logic              clk,
   input  logic              rst,
   // instruction memory (single-cycle, word addressed)
@@ -149,6 +160,7 @@ module prajna_core
   logic            de_valid;          // is there a live instruction in DE?
   logic [XLEN-1:0] de_pc, de_instr;
   logic            de_is_comp;        // the DE instruction was a 16-bit RVC form
+  logic            de_ill_c;          // ... and its 16-bit encoding was illegal
 
   // WB-stage carries (produced by DE, consumed one cycle later). Because the
   // memories are single-cycle (data returns in the DE cycle), the load result
@@ -159,7 +171,11 @@ module prajna_core
   logic [XLEN-1:0] wb_pc, wb_instr;
   logic [4:0]      wb_rd;
   logic            wb_rd_we;
+  logic            wb_trap;           // the WB instruction took a trap
   logic [XLEN-1:0] wb_val;            // final value to write back (any source)
+
+  // minstret strobe: a trapping instruction is not a retired instruction.
+  wire             instret_ev = wb_valid && !wb_trap;
 
 `ifdef RISCV_FORMAL
   // ---- RVFI metadata carried WB alongside the committing instruction --------
@@ -299,6 +315,7 @@ module prajna_core
   logic [XLEN-1:0] alu_b_imm;
   logic      is_branch, is_jal, is_jalr, is_lui, is_auipc;
   logic      is_load, is_store, is_op, is_opimm, is_system, is_mext;
+  logic      is_csr;                  // a Zicsr CSRRW/S/C (register or immediate)
   logic      is_prajna;               // the specialty custom-0 op
   logic      is_amo;                  // A-extension (LR/SC/AMO<op>.W)
   br_op_e    br_op;
@@ -312,7 +329,7 @@ module prajna_core
     is_branch   = 1'b0; is_jal = 1'b0; is_jalr = 1'b0;
     is_lui      = 1'b0; is_auipc = 1'b0;
     is_load     = 1'b0; is_store = 1'b0; is_op = 1'b0; is_opimm = 1'b0;
-    is_system   = 1'b0; is_mext = 1'b0; is_prajna = 1'b0;
+    is_system   = 1'b0; is_mext = 1'b0; is_prajna = 1'b0; is_csr = 1'b0;
     is_amo      = 1'b0;
     br_op       = BR_NONE;
     wr_rd       = 1'b0;
@@ -345,10 +362,14 @@ module prajna_core
       OP_LOAD: begin
         is_load = 1'b1; wr_rd = 1'b1;
         alu_op = ALU_ADD; alu_use_imm = 1'b1; alu_b_imm = imm_i;
+        // RV32 has no LD/LWU, so funct3 011/110/111 are illegal widths.
+        if (funct3 == 3'b011 || funct3 == 3'b110 || funct3 == 3'b111) illegal = 1'b1;
       end
       OP_STORE: begin
         is_store = 1'b1;
         alu_op = ALU_ADD; alu_use_imm = 1'b1; alu_b_imm = imm_s;
+        // RV32 has no SD, so only SB/SH/SW (000/001/010) are legal widths.
+        if (funct3[2] || funct3 == 3'b011) illegal = 1'b1;
       end
       OP_OPIMM: begin
         is_opimm = 1'b1; wr_rd = 1'b1; alu_use_imm = 1'b1; alu_b_imm = imm_i;
@@ -359,9 +380,17 @@ module prajna_core
           3'b100: alu_op = ALU_XOR;                       // XORI
           3'b110: alu_op = ALU_OR;                        // ORI
           3'b111: alu_op = ALU_AND;                       // ANDI
-          3'b001: alu_op = ALU_SLL;                       // SLLI
+          // RV32 shift-immediates encode shamt in instr[24:20]; the whole of
+          // funct7 is reserved (SRAI only sets bit 5), so a set shamt[5] or any
+          // other reserved funct7 bit is an illegal instruction, not a shift by
+          // an aliased amount.
+          3'b001: begin                                    // SLLI
+            alu_op = ALU_SLL;
+            if (funct7 != 7'b0000000) illegal = 1'b1;
+          end
           3'b101: begin                                    // SRAI/SRLI
             if (funct7[5]) alu_op = ALU_SRA; else alu_op = ALU_SRL;
+            if (funct7 != 7'b0000000 && funct7 != 7'b0100000) illegal = 1'b1;
           end
           default: illegal = 1'b1;
         endcase
@@ -372,19 +401,25 @@ module prajna_core
           is_mext = 1'b1;
         end else begin
           is_op = 1'b1;
+          // Only ADD/SUB and SRL/SRA use funct7 bit 5; every other RV32I
+          // R-type requires funct7 == 0. A reserved funct7 is an illegal
+          // instruction (it is where the B/Zb* extensions live, which this
+          // core does not implement), not an aliased ALU op.
           unique case (funct3)
             3'b000: begin
               if (funct7[5]) alu_op = ALU_SUB; else alu_op = ALU_ADD;
+              if (funct7 != 7'b0000000 && funct7 != 7'b0100000) illegal = 1'b1;
             end
-            3'b001: alu_op = ALU_SLL;
-            3'b010: alu_op = ALU_SLT;
-            3'b011: alu_op = ALU_SLTU;
-            3'b100: alu_op = ALU_XOR;
+            3'b001: begin alu_op = ALU_SLL;  if (funct7 != 7'b0) illegal = 1'b1; end
+            3'b010: begin alu_op = ALU_SLT;  if (funct7 != 7'b0) illegal = 1'b1; end
+            3'b011: begin alu_op = ALU_SLTU; if (funct7 != 7'b0) illegal = 1'b1; end
+            3'b100: begin alu_op = ALU_XOR;  if (funct7 != 7'b0) illegal = 1'b1; end
             3'b101: begin
               if (funct7[5]) alu_op = ALU_SRA; else alu_op = ALU_SRL;
+              if (funct7 != 7'b0000000 && funct7 != 7'b0100000) illegal = 1'b1;
             end
-            3'b110: alu_op = ALU_OR;
-            3'b111: alu_op = ALU_AND;
+            3'b110: begin alu_op = ALU_OR;   if (funct7 != 7'b0) illegal = 1'b1; end
+            3'b111: begin alu_op = ALU_AND;  if (funct7 != 7'b0) illegal = 1'b1; end
             default: illegal = 1'b1;
           endcase
         end
@@ -408,10 +443,23 @@ module prajna_core
         end
       end
       OP_SYSTEM: begin
-        // Minimal: treat SYSTEM (ecall/ebreak/fence-ish) as a NOP that does not
-        // write rd. The smoke does not exercise CSRs; keeping this simple avoids
-        // pulling in the CSR file while remaining a clean, legal decode.
+        // Zicsr + the privileged SYSTEM forms this M-mode-only core implements.
+        //   funct3 000 : ECALL / EBREAK / MRET / WFI (handled by the trap unit)
+        //   funct3 1,2,3 : CSRRW / CSRRS / CSRRC        (rs1 is a register)
+        //   funct3 5,6,7 : CSRRWI / CSRRSI / CSRRCI     (rs1 field is uimm[4:0])
         is_system = 1'b1;
+        unique case (funct3)
+          3'b000: begin
+            // only the four zero-funct3 forms above are defined here
+            if (!(de_instr[31:20] == 12'h000 ||     // ECALL
+                  de_instr[31:20] == 12'h001 ||     // EBREAK
+                  de_instr[31:20] == 12'h302 ||     // MRET
+                  de_instr[31:20] == 12'h105))      // WFI (NOP in this core)
+              illegal = 1'b1;
+          end
+          3'b100:  illegal = 1'b1;                  // no such SYSTEM encoding
+          default: begin is_csr = 1'b1; wr_rd = 1'b1; end
+        endcase
       end
       OP_FENCE: begin
         // FENCE / FENCE.I : NOP in this in-order single-hart core.
@@ -419,6 +467,10 @@ module prajna_core
       default: illegal = 1'b1;
     endcase
   end
+
+  // An illegal 16-bit (RVC) encoding reaches DE as a NOP placeholder flagged by
+  // de_ill_c; fold it into the decoder's own illegal-instruction signal.
+  wire illegal_any = illegal || de_ill_c;
 
   // ==========================================================================
   // DE : EXECUTE — ALU
@@ -571,7 +623,8 @@ module prajna_core
   logic [31:0] ld_w0;                            // captured low word (beat 1)
 
   // A misaligned (boundary-crossing) access. mem_active gates on a real access.
-  wire mem_access = de_valid && (is_load || is_store);
+  // An illegal width traps instead of accessing memory, so gate on !illegal.
+  wire mem_access = de_valid && !illegal_any && (is_load || is_store);
   wire mem_mis =
       mem_access &&
       ( (funct3 == 3'b010 && mem_off != 2'b00) ||          // word, off != 0
@@ -741,6 +794,78 @@ module prajna_core
                 amo_ld;                              // AMO<op>: original word
 
   // ==========================================================================
+  // DE : Zicsr + machine-mode trap unit
+  // ==========================================================================
+  // The CSR file itself is the shared gandiva_csr leaf cell (same M-mode
+  // register set and trap/MRET semantics as the rest of the family). Prajna
+  // drives it from DE, which is where this core executes: the CSR is read
+  // combinationally (pre-write, as the spec requires) and written in the same
+  // cycle the instruction commits.
+  wire [11:0] csr_num  = de_instr[31:20];
+  wire        is_ecall  = is_system && (funct3 == 3'b000) && (csr_num == 12'h000);
+  wire        is_ebreak = is_system && (funct3 == 3'b000) && (csr_num == 12'h001);
+  wire        is_mret   = is_system && (funct3 == 3'b000) && (csr_num == 12'h302);
+
+  // CSRRWI/SI/CI (funct3[2]) take uimm[4:0] from the rs1 field instead of x[rs1].
+  wire [XLEN-1:0] csr_src = funct3[2] ? {27'd0, rs1} : op_rs1;
+  logic [XLEN-1:0] csr_rdata, csr_wval;
+  always_comb begin
+    unique case (funct3[1:0])
+      2'b01:   csr_wval = csr_src;                  // CSRRW / CSRRWI
+      2'b10:   csr_wval = csr_rdata |  csr_src;     // CSRRS / CSRRSI
+      default: csr_wval = csr_rdata & ~csr_src;     // CSRRC / CSRRCI
+    endcase
+  end
+  // CSRRS/CSRRC with a zero rs1 field (or uimm 0) must not write the CSR.
+  wire csr_no_write = (funct3[1:0] != 2'b01) && (rs1 == 5'd0);
+  // mstatus is WARL and this core has machine mode only: MPP can hold no value
+  // but M (11), and MPRV (which selects the privilege of data accesses) has no
+  // meaning. Force both on the write path so software reads back what the
+  // hardware actually implements.
+  wire [XLEN-1:0] csr_wval_warl =
+        (csr_num == CSR_MSTATUS) ? ((csr_wval & ~32'h0002_1800) | 32'h0000_1800)
+                                 : csr_wval;
+
+  // Exceptions raised in DE. Prajna services misaligned data accesses in
+  // hardware (the 2-beat path above), so the only architectural exceptions are
+  // illegal instruction, ECALL and EBREAK. An illegal 16-bit (RVC) encoding
+  // reaches DE as a NOP placeholder flagged by de_ill_c.
+  wire de_exc = de_valid && !de_stall && (illegal_any || is_ecall || is_ebreak);
+  wire [3:0]      exc_cause = illegal_any ? 4'd2  :  // illegal instruction
+                              is_ecall    ? 4'd11 :  // environment call from M
+                                            4'd3;    // breakpoint
+  // mtval: the faulting instruction word for a 32-bit illegal encoding; 0 for
+  // an illegal compressed one (permitted, and the placeholder is not the real
+  // encoding); the PC for ECALL/EBREAK.
+  wire [XLEN-1:0] exc_tval  = de_ill_c ? 32'd0    :
+                              illegal  ? de_instr : de_pc;
+  // an instruction that commits normally (no trap) — CSR writes and MRET
+  wire de_commit_ok  = de_valid && !de_stall && !de_exc;
+  wire csr_commit_we = de_commit_ok && is_csr && !csr_no_write;
+  wire mret_commit   = de_commit_ok && is_mret;
+
+  wire [XLEN-1:0] mtvec_val, mepc_val;
+  gandiva_csr #(
+    // Prajna's true ISA: RV32 I + M + A (LR/SC/AMO.W) + C (RVC fetch) and the
+    // custom-0 dot-product/matrix extension, advertised in the X bit.
+    .MISA_VAL((32'b01 << 30) | (1 << 0) /*A*/ | (1 << 2) /*C*/ |
+              (1 << 8) /*I*/ | (1 << 12) /*M*/ | (1 << 23) /*X*/)
+  ) u_csr (
+    .clk(clk), .rst(rst),
+    .csr_addr(csr_num), .csr_rdata(csr_rdata),
+    .csr_we(csr_commit_we), .csr_wdata(csr_wval_warl),
+    .priv_o(), .fetch_m_o(), .data_m_o(), .mmwp_o(), .pmpcfg_o(), .pmpaddr_o(),
+    .trap_set(de_exc), .trap_cause(exc_cause), .trap_interrupt(1'b0),
+    .trap_epc(de_pc), .trap_tval(exc_tval), .mret(mret_commit),
+    .retire(instret_ev),
+    .ev_branch(1'b0), .ev_brtaken(1'b0), .ev_load(1'b0), .ev_store(1'b0),
+    .irq_timer(1'b0), .irq_soft(1'b0), .irq_ext(1'b0),
+    .mtvec_o(mtvec_val), .mepc_o(mepc_val), .irq_req(), .irq_cause()
+  );
+  // Exceptions vector to mtvec BASE in both direct and vectored mode.
+  wire [XLEN-1:0] trap_target = {mtvec_val[XLEN-1:2], 2'b00};
+
+  // ==========================================================================
   // DE : compute the result to carry to WB (any source)
   // ==========================================================================
   // JAL/JALR link = address of the following instruction (pc + width). Width is
@@ -752,6 +877,7 @@ module prajna_core
     else if (is_load)           de_result = load_ext;
     else if (is_jal || is_jalr) de_result = link_val;
     else if (is_prajna)         de_result = prajna_y;
+    else if (is_csr)            de_result = csr_rdata;   // rd = old CSR value
     else                        de_result = alu_y;   // ALU / LUI / AUIPC
   end
 
@@ -805,9 +931,13 @@ module prajna_core
   // ==========================================================================
   // DE : control redirect (taken branch / jump)
   // ==========================================================================
+  // A trap (vector to mtvec) and MRET (return to mepc) are control transfers
+  // out of DE just like a taken branch, and use the same redirect path.
   assign de_redirect = de_valid && !de_stall &&
-        ((is_branch && branch_taken) || is_jal || is_jalr);
+        ((is_branch && branch_taken) || is_jal || is_jalr || de_exc || is_mret);
   assign de_target =
+        de_exc  ? trap_target :
+        is_mret ? mepc_val    :
         is_jalr ? jalr_target :
         is_jal  ? jal_target  : br_target;
 
@@ -849,13 +979,15 @@ module prajna_core
 
   always_ff @(posedge clk) begin
     if (rst) begin
-      pc          <= 32'd0;
+      pc          <= RESET_PC;
       de_valid    <= 1'b0;
-      de_pc       <= 32'd0;
+      de_pc       <= RESET_PC;
       de_instr    <= 32'h0000_0013;   // NOP
       de_is_comp  <= 1'b0;
+      de_ill_c    <= 1'b0;
       wb_valid    <= 1'b0;
       wb_rd_we    <= 1'b0;
+      wb_trap     <= 1'b0;
       md_inflight <= 1'b0;
       straddle    <= 1'b0;
       strad_lo    <= 16'h0;
@@ -874,6 +1006,7 @@ module prajna_core
       // ---- default: no WB next cycle unless DE commits or an MD completes ----
       wb_valid <= 1'b0;
       wb_rd_we <= 1'b0;
+      wb_trap  <= 1'b0;
 
       // ---- M-extension completion writes back in the cycle `done` pulses ----
       if (md_inflight && md_done) begin
@@ -882,6 +1015,7 @@ module prajna_core
         wb_instr <= md_instr;
         wb_rd    <= md_rd;
         wb_rd_we <= 1'b1;
+        wb_trap  <= 1'b0;
         wb_val   <= md_result;
         if (md_rd != 5'd0) shadow_regs[md_rd] <= md_result;
 `ifdef RISCV_FORMAL
@@ -916,10 +1050,13 @@ module prajna_core
           wb_pc    <= de_pc;
           wb_instr <= de_instr;
           wb_rd    <= rd;
-          wb_rd_we <= wr_rd;
+          // A trapping instruction has no architectural effect: it vectors to
+          // mtvec (above) and must not write its rd.
+          wb_rd_we <= wr_rd && !de_exc;
+          wb_trap  <= de_exc;
           wb_val   <= de_result;
           // shadow register file update for the PDOTA rd_old read path
-          if (wr_rd && (rd != 5'd0)) shadow_regs[rd] <= de_result;
+          if (wr_rd && !de_exc && (rd != 5'd0)) shadow_regs[rd] <= de_result;
 
           // ---- MATRIX-TILE accumulator file update (POPA / ACCCLR commit) ----
           // A committing POPA folds the rank-1 outer product into ACC; ACCCLR
@@ -952,6 +1089,7 @@ module prajna_core
           de_pc      <= dpc;
           de_instr   <= 32'h0000_0013;
           de_is_comp <= 1'b0;
+          de_ill_c   <= 1'b0;
           straddle   <= 1'b0;
         end else
 `endif
@@ -962,6 +1100,7 @@ module prajna_core
           de_pc      <= de_target;
           de_instr   <= 32'h0000_0013;
           de_is_comp <= 1'b0;
+          de_ill_c   <= 1'b0;
           straddle   <= 1'b0;
         end else if (need_straddle) begin
           // beat 1 of a straddling 32-bit instr: capture low half, refetch next
@@ -972,12 +1111,16 @@ module prajna_core
           de_pc      <= pc;
           de_instr   <= 32'h0000_0013;
           de_is_comp <= 1'b0;
+          de_ill_c   <= 1'b0;
           // hold pc; imem_addr already points at the next word via `straddle`
         end else begin
           de_valid   <= 1'b1;
           de_pc      <= pc;
           de_instr   <= fetched_instr;
           de_is_comp <= c_is_comp && !straddle;   // straddle-combine is 32-bit
+          // An illegal 16-bit encoding is fetched as a NOP placeholder, but
+          // must still raise an illegal-instruction exception in DE.
+          de_ill_c   <= c_is_comp && c_illegal && !straddle;
           // a straddling instr consumed 2 words -> advance pc by 4; else by len.
           pc         <= straddle ? (pc + 32'd4) : (pc + fetch_incr);
           straddle   <= 1'b0;
@@ -1154,7 +1297,7 @@ module prajna_core
   assign rvfi_valid     = wb_valid;
   assign rvfi_order     = rvfi_order_r;
   assign rvfi_insn      = wb_instr;
-  assign rvfi_trap      = 1'b0;              // no architectural traps modelled
+  assign rvfi_trap      = wb_trap;           // illegal instruction / ECALL / EBREAK
   assign rvfi_halt      = 1'b0;
   assign rvfi_intr      = 1'b0;              // no interrupts modelled
   assign rvfi_mode      = 2'b11;             // M-mode
