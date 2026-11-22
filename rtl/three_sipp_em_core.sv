@@ -109,7 +109,7 @@ module three_sipp_em_core
   // by name without these ports) sees the ORIGINAL port list, byte-for-byte
   // unchanged. A small in-core Debug Module decodes a DMI-style register bus
   // (DATA0/DMCONTROL/DMSTATUS/COMMAND, same abstract-command encoding as the
-  // gandiva/kavacha reference DMs) and implements: haltreq -> halt at the next
+  // gandiva/mist_es reference DMs) and implements: haltreq -> halt at the next
   // instruction boundary (dpc/dcsr.cause saved), abstract GPR read+write while
   // halted (via the shadow mirror + the RF write port), and resumereq -> restore
   // dpc->PC and continue. ebreak while debug-enabled also enters debug.
@@ -1152,7 +1152,7 @@ module three_sipp_em_core
   //               debug-written register value in effect.
   //
   // DMI register map + abstract-command encoding are identical to the gandiva /
-  // kavacha reference DMs, so the same DMI/arcmd helpers drive it.
+  // mist_es reference DMs, so the same DMI/arcmd helpers drive it.
   // ==========================================================================
   localparam [6:0] DM_DATA0     = 7'h04,
                    DM_DMCONTROL = 7'h10,

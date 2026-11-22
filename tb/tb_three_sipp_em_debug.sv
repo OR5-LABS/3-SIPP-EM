@@ -3,7 +3,7 @@
 // 3-stage 3-SIPP-EM core. 3-SIPP-EM exposes a DMI-register-style debug port (not a
 // JTAG TAP), so this TB drives dbg_req/dbg_write/dbg_addr/dbg_wdata directly
 // and reads back dbg_rdata — same DATA0/DMCONTROL/DMSTATUS/COMMAND register map
-// and Access-Register abstract-command encoding as the gandiva/kavacha DMs.
+// and Access-Register abstract-command encoding as the gandiva/mist_es DMs.
 //
 // Sequence (mirrors tb_gandiva_debug.sv in intent):
 //   1. dmactive + haltreq  -> hart halts (dmstatus.allhalted)
