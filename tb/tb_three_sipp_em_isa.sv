@@ -1,13 +1,13 @@
 // ============================================================================
-// tb_prajna_isa.sv — harness for the OFFICIAL riscv-tests ISA suites.
+// tb_three_sipp_em_isa.sv — harness for the OFFICIAL riscv-tests ISA suites.
 //
-//   vvp sim/tb_prajna_isa +HEX=<image.hex> [+MAXCYC=<n>] [+TRACE=1]
+//   vvp sim/tb_three_sipp_em_isa +HEX=<image.hex> [+MAXCYC=<n>] [+TRACE=1]
 //
 // The riscv-tests images mix code and data in one contiguous region (the test
-// body branches into .data for its expected values), so unlike prajna_soc —
-// which has separate IMEM and DRAM — this harness gives prajna_core a single
+// body branches into .data for its expected values), so unlike three_sipp_em_soc —
+// which has separate IMEM and DRAM — this harness gives three_sipp_em_core a single
 // unified 64 KB read/write RAM at 0x8000_0000. The core is the unmodified
-// rtl/prajna_core.sv, instantiated with RESET_PC = 0x8000_0000 so it starts at
+// rtl/three_sipp_em_core.sv, instantiated with RESET_PC = 0x8000_0000 so it starts at
 // the base of that RAM (the address third_party/compliance/env_p/link.ld
 // links the image at).
 //
@@ -21,7 +21,7 @@
 `timescale 1ns/1ps
 `include "gandiva_pkg.sv"
 
-module tb_prajna_isa;
+module tb_three_sipp_em_isa;
   localparam int unsigned RAM_WORDS = 16384;                 // 64 KB
   localparam logic [31:0] BASE      = 32'h8000_0000;
   localparam logic [31:0] TOHOST    = 32'h2000_0000;
@@ -38,7 +38,7 @@ module tb_prajna_isa;
   logic [3:0]  dmem_be;
   logic        rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  prajna_core #(.RESET_PC(BASE)) u_core (
+  three_sipp_em_core #(.RESET_PC(BASE)) u_core (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),

@@ -52,7 +52,7 @@ fi
 FLAGS="-O2 -march=rv32imac_zicsr -mabi=ilp32 -nostdlib -fno-builtin -fno-pic -Wl,--no-relax"
 INCLUDES="-I."
 
-echo "Compiling Dhrystone for Prajna (${RUNS} runs)..."
+echo "Compiling Dhrystone for 3-SIPP-EM (${RUNS} runs)..."
 
 "$GCC" $FLAGS $INCLUDES -T "$LDSCRIPT" \
     -DNUMBER_OF_RUNS="${RUNS}" \

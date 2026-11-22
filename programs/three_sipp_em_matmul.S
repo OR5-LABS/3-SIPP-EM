@@ -1,4 +1,4 @@
-# prajna_matmul.S — directed test for the Prajna MATRIX-TILE ENGINE.
+# three_sipp_em_matmul.S — directed test for the 3-SIPP-EM MATRIX-TILE ENGINE.
 #
 # Computes a full 4x4 . 4x4 int8 -> int32 matrix multiply  C = A . B  using the
 # new outer-product-accumulate instruction and the 4x4 int32 accumulator file,

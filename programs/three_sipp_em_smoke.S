@@ -1,11 +1,11 @@
-# prajna_smoke.S — self-check for the DISTINCT Prajna RV32IM core and its
+# three_sipp_em_smoke.S — self-check for the DISTINCT 3-SIPP-EM RV32IM core and its
 # in-pipeline fused dot-product specialty (PDOT / PDOTA, custom-0 opcode 0x0B).
 #
 # Every check branches to `fail` (tohost=2) on mismatch; only if ALL checks
 # pass do we store tohost=1 (PASS). Checks, in order:
 #
 #   A. Base RV32I ALU sanity: add, sub, and, or, sll.
-#   B. M-extension: mul, div, rem (multi-cycle interlock in prajna_core).
+#   B. M-extension: mul, div, rem (multi-cycle interlock in three_sipp_em_core).
 #   C. Control flow: not-taken and taken branch.
 #   D. Load/store round-trip through DRAM (0x8000_0000).
 #   E. SPECIALTY — fused signed dot-product executed in the EXECUTE datapath:
@@ -60,7 +60,7 @@ _start:
     bne  a3, a4, fail
 
     # ======================================================================
-    # B. M-extension (multi-cycle interlock in prajna_core)
+    # B. M-extension (multi-cycle interlock in three_sipp_em_core)
     # ======================================================================
     li   a1, 7
     li   a2, 6

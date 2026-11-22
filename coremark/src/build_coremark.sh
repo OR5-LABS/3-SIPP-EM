@@ -47,7 +47,7 @@ fi
 FLAGS="-O2 -march=rv32imac_zicsr -mabi=ilp32 -nostdlib -fno-builtin -fno-tree-loop-distribute-patterns -fno-pic -Wl,--no-relax"
 INCLUDES="-I. -Ibarebones"
 
-echo "Compiling CoreMark for Prajna..."
+echo "Compiling CoreMark for 3-SIPP-EM..."
 
 ITERATIONS="${1:-1}"
 

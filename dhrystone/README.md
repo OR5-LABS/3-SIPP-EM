@@ -1,6 +1,6 @@
-# Dhrystone on Prajna
+# Dhrystone on 3-SIPP-EM
 
-This directory contains a bare-metal **Dhrystone 2.1** port for the **Prajna RV32IMAC** processor.
+This directory contains a bare-metal **Dhrystone 2.1** port for the **3-SIPP-EM RV32IMAC** processor.
 
 ## Toolchain & Environment
 
@@ -16,10 +16,10 @@ The benchmark is compiled for a 32-bit RISC-V target with the `IMAC + Zicsr` ext
 
 ## Performance Results
 
-Prajna achieves a score of **0.785 DMIPS/MHz** in simulation.
+3-SIPP-EM achieves a score of **0.785 DMIPS/MHz** in simulation.
 
 ### Simulation
-- **Environment**: Verilator testbench (`tb_prajna`)
+- **Environment**: Verilator testbench (`tb_three_sipp_em`)
 - **Execution**: Configurable run count (default 50,000 runs)
 - **DMIPS/MHz**: 0.785
 

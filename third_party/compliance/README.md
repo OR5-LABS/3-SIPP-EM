@@ -23,10 +23,10 @@ builds the sources itself.
 ## `env_p/`
 
 The riscv-tests "p" (physical memory, no virtual memory) environment, adapted
-for the Prajna SoC. The adaptation is described in the header of
-[`env_p/riscv_test.h`](env_p/riscv_test.h); in short, Prajna is a machine-mode
+for the 3-SIPP-EM SoC. The adaptation is described in the header of
+[`env_p/riscv_test.h`](env_p/riscv_test.h); in short, 3-SIPP-EM is a machine-mode
 only RV32 core, the image is linked at `0x8000_0000` (the base of the unified
-RAM in `tb/tb_prajna_isa.sv`), and the result is stored to the memory-mapped
+RAM in `tb/tb_three_sipp_em_isa.sv`), and the result is stored to the memory-mapped
 tohost register at `0x2000_0000` instead of a tohost symbol polled by a host
 front-end. `env_p/encoding.h` defines only the constants the vendored sources
 and `riscv_test.h` use, with the names and values of the RISC-V privileged

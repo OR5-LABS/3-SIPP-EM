@@ -1,6 +1,6 @@
-# CoreMark on Prajna
+# CoreMark on 3-SIPP-EM
 
-This directory contains the scripts and source files to run the [EEMBC CoreMark](https://www.eembc.org/coremark/) benchmark on the Prajna RV32IMAC processor with custom dot-product matrix-tile extensions.
+This directory contains the scripts and source files to run the [EEMBC CoreMark](https://www.eembc.org/coremark/) benchmark on the 3-SIPP-EM RV32IMAC processor with custom dot-product matrix-tile extensions.
 
 ## Toolchain & Environment
 
@@ -16,10 +16,10 @@ The benchmark is compiled for a 32-bit RISC-V target with the `IMAC + Zicsr` ext
 
 ## Performance Results
 
-Prajna achieves a score of **2.15 CoreMark/MHz** in simulation.
+3-SIPP-EM achieves a score of **2.15 CoreMark/MHz** in simulation.
 
 ### Simulation
-- **Environment**: Verilator testbench (`tb_prajna`)
+- **Environment**: Verilator testbench (`tb_three_sipp_em`)
 - **Execution**: 1000 iterations (or 10 iterations via `run_coremark_10.sh`)
 - **Cycles per Iteration**: ~463,080 cycles
 - **CoreMark/MHz**: 2.15

@@ -1,18 +1,18 @@
 // ============================================================================
-// prajna_soc.sv — "Prajna" (wisdom / insight): the AstraV AI/ML class core.
+// three_sipp_em_soc.sv — "3-SIPP-EM" (wisdom / insight): the AstraV AI/ML class core.
 //
-// This top-level instantiates the DISTINCT prajna_core (a from-scratch 3-stage
+// This top-level instantiates the DISTINCT three_sipp_em_core (a from-scratch 3-stage
 // RV32IM pipeline — it does NOT wrap gandiva_core) and provides plain memories
 // plus a tohost latch. The ML specialty is NOT an MMIO peripheral: the fused
 // signed dot-product / MAC instructions (PDOT / PDOTA, custom-0 opcode 0x0B)
-// are decoded and executed inside prajna_core's own execute datapath.
+// are decoded and executed inside three_sipp_em_core's own execute datapath.
 //
 // Address map (family-consistent):
 //   IMEM @0 · tohost @0x2000_0000 · DRAM @0x8000_0000
 // ============================================================================
 `include "gandiva_pkg.sv"
 
-module prajna_soc
+module three_sipp_em_soc
   import gandiva_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 8192,
@@ -39,8 +39,8 @@ module prajna_soc
   logic            dmem_re, dmem_we;
   logic [3:0]      dmem_be;
 
-  // ---- DISTINCT Prajna RV32IM core (own pipeline + dot-product MAC path) ----
-  prajna_core u_core (
+  // ---- DISTINCT 3-SIPP-EM RV32IM core (own pipeline + dot-product MAC path) ----
+  three_sipp_em_core u_core (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),

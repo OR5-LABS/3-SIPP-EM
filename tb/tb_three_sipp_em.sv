@@ -1,14 +1,14 @@
-// tb_prajna.sv — smoke testbench for the Prajna AI/ML SoC (RV32IM + prajna_mac).
-//   vvp sim/tb_prajna +IMEM=programs/build/prajna_smoke.hex
+// tb_three_sipp_em.sv — smoke testbench for the 3-SIPP-EM AI/ML SoC (RV32IM + three_sipp_em_mac).
+//   vvp sim/tb_three_sipp_em +IMEM=programs/build/three_sipp_em_smoke.hex
 // tohost == 1 -> PASS, else FAIL.
 `timescale 1ns/1ps
-module tb_prajna;
+module tb_three_sipp_em;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
   logic [31:0] tohost; logic tohost_we;
   logic rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  prajna_soc dut(
+  three_sipp_em_soc dut(
     .clk(clk), .rst(rst), .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),
     .retire_rd_we(rwe), .retire_rd(rrd), .retire_rd_val(rval)
