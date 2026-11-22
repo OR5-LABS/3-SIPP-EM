@@ -1,5 +1,5 @@
 // ============================================================================
-// three_sipp_em_soc.sv — "3-SIPP-EM" (wisdom / insight): the AstraV AI/ML class core.
+// three_sipp_em_soc.sv — "3-SIPP-EM" (wisdom / insight): the OR5 AI/ML class core.
 //
 // This top-level instantiates the DISTINCT three_sipp_em_core (a from-scratch 3-stage
 // RV32IM pipeline — it does NOT wrap gandiva_core) and provides plain memories
