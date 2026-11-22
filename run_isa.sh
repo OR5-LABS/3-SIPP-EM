@@ -26,7 +26,7 @@ cd "$(dirname "$0")"
 
 TCP=$(find_gcc)
 GCC="$TCP-gcc"; OBJCOPY="$TCP-objcopy"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 CMP=third_party/compliance; ENV=$CMP/env_p
 SUITES="${*:-rv32ui rv32um rv32ua rv32uc rv32mi local}"
 OUT=build/isa

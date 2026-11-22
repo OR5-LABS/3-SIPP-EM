@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 TCP=$(find_gcc)
 GCC="$TCP-gcc"; OBJCOPY="$TCP-objcopy"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 mkdir -p sim programs/build build/test-logs
 
 # compile the smoke (.text.init at IMEM 0 via the shared link.ld)

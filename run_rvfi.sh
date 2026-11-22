@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 
 TCP=$(find_gcc)
 GCC="$TCP-gcc"; OBJCOPY="$TCP-objcopy"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 mkdir -p sim programs/build build/test-logs
 
 # (re)build the smoke program (same recipe as build.sh)

@@ -76,4 +76,4 @@ Dhrystone is a synthetic workload that focuses on integer and string operations 
 - Results are from Verilator simulation, which is cycle-accurate.
 - Cycle counting uses the hardware `mcycle` CSR (`0xB00` / `0xC00`).
 - Neither benchmark uses a cache — all accesses go to the single-cycle synchronous IMEM and DRAM in the SoC model.
-- Dedicated Gandiva hardware multiplier/divider, RVC expander, and in-pipeline dot-product logic are active.
+- Dedicated Three-SIPP-ESR hardware multiplier/divider, RVC expander, and in-pipeline dot-product logic are active.

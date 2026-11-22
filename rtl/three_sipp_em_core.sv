@@ -1,5 +1,5 @@
 // ============================================================================
-// three_sipp_em_core.sv — "3-SIPP-EM" (wisdom / insight): the AstraV AI/ML class core.
+// three_sipp_em_core.sv — "3-SIPP-EM" (wisdom / insight): the OR5 AI/ML class core.
 //
 // DISTINCT microarchitecture (does NOT instantiate gandiva_core). 3-SIPP-EM is a
 // compact 3-stage in-order RV32IM machine written from scratch for this core:
@@ -12,7 +12,7 @@
 // The single decode/execute stage keeps the datapath short; multi-cycle M-ext
 // (mul/div) and the load-use path stall the front end via a simple 2-entry
 // hazard interlock rather than a deep forwarding matrix. This is deliberately a
-// different shape from gandiva's 5-stage classic pipeline.
+// different shape from three_sipp_esr's 5-stage classic pipeline.
 //
 // SPECIALTY (idea from SiFive X280 / RVV lane MACs — 100% original RTL): a
 // fused signed DOT-PRODUCT instruction executed as a real ALU-path op in the
@@ -109,7 +109,7 @@ module three_sipp_em_core
   // by name without these ports) sees the ORIGINAL port list, byte-for-byte
   // unchanged. A small in-core Debug Module decodes a DMI-style register bus
   // (DATA0/DMCONTROL/DMSTATUS/COMMAND, same abstract-command encoding as the
-  // gandiva/mist_es reference DMs) and implements: haltreq -> halt at the next
+  // three_sipp_esr/mist_es reference DMs) and implements: haltreq -> halt at the next
   // instruction boundary (dpc/dcsr.cause saved), abstract GPR read+write while
   // halted (via the shadow mirror + the RF write port), and resumereq -> restore
   // dpc->PC and continue. ebreak while debug-enabled also enters debug.
@@ -1151,7 +1151,7 @@ module three_sipp_em_core
   //               halt, so execution continues from where it stopped with any
   //               debug-written register value in effect.
   //
-  // DMI register map + abstract-command encoding are identical to the gandiva /
+  // DMI register map + abstract-command encoding are identical to the three_sipp_esr /
   // mist_es reference DMs, so the same DMI/arcmd helpers drive it.
   // ==========================================================================
   localparam [6:0] DM_DATA0     = 7'h04,

@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 . tests/verdict.sh
 
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 mkdir -p sim build/test-logs
 
 echo "Building 3-SIPP-EM DEBUG testbench (-DRISCV_DEBUG)..."

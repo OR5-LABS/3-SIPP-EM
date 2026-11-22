@@ -178,7 +178,7 @@ Negative control: corrupted `rv32ui/add` test is reliably flagged with `ISA: FAI
 │   ├── three_sipp_em_core.sv          3-stage pipeline, ML dot-product, matrix accumulator
 │   └── three_sipp_em_soc.sv           minimal SoC top (IMEM, DRAM, tohost)
 ├── shared/
-│   └── gandiva/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, CSR, RVC)
+│   └── three_sipp_esr/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, CSR, RVC)
 ├── tb/                         testbenches (tb_three_sipp_em, tb_three_sipp_em_debug, tb_three_sipp_em_isa, tb_three_sipp_em_rvfi)
 ├── coremark/                   CoreMark bare-metal port + run scripts
 ├── dhrystone/                  Dhrystone 2.1 bare-metal port + run scripts
