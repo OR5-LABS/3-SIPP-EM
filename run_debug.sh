@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# run_debug.sh — build & run the Prajna RISC-V Debug-Module testbench under
-# Verilator. Compiles prajna_core with -DRISCV_DEBUG so its in-core Debug Module
+# run_debug.sh — build & run the 3-SIPP-EM RISC-V Debug-Module testbench under
+# Verilator. Compiles three_sipp_em_core with -DRISCV_DEBUG so its in-core Debug Module
 # (DMI register bus + Access-Register abstract commands) exists, then exercises
 # halt -> abstract GPR read -> abstract GPR write -> resume against a small
 # counter+store program.
@@ -13,19 +13,19 @@ cd "$(dirname "$0")"
 G=shared/gandiva/rtl
 mkdir -p sim build/test-logs
 
-echo "Building Prajna DEBUG testbench (-DRISCV_DEBUG)..."
-build_sim sim/tb_prajna_debug \
-  $VERILATOR -DRISCV_DEBUG -I"$G" -Irtl --Mdir sim -o tb_prajna_debug \
+echo "Building 3-SIPP-EM DEBUG testbench (-DRISCV_DEBUG)..."
+build_sim sim/tb_three_sipp_em_debug \
+  $VERILATOR -DRISCV_DEBUG -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_debug \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_csr.sv" \
-  rtl/prajna_core.sv tb/tb_prajna_debug.sv
+  rtl/three_sipp_em_core.sv tb/tb_three_sipp_em_debug.sv
 
 NEGARG=""
 if [ "${1:-}" = "neg" ]; then NEGARG="+NEG=1"; echo "Running NEGATIVE CONTROL (abstract GPR write skipped)..."
-else echo "Running Prajna Debug-Module checker..."; fi
+else echo "Running 3-SIPP-EM Debug-Module checker..."; fi
 LOG=build/test-logs/debug.sim.log
-run_sim "$LOG" sim/tb_prajna_debug $NEGARG
+run_sim "$LOG" sim/tb_three_sipp_em_debug $NEGARG
 # The negative control skips the abstract GPR write, so the post-resume store
 # check MUST fire; the positive run MUST print DEBUG: PASS.
 if [ -n "$NEGARG" ]; then expect_fail "$LOG" 'DEBUG: FAIL'

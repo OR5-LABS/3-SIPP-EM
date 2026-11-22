@@ -1,8 +1,8 @@
 // ============================================================================
-// tb_prajna_rvfi.sv — self-checking RVFI testbench for the 3-stage Prajna core.
-//   iverilog -g2012 -DRISCV_FORMAL ... ; vvp sim/tb_prajna_rvfi +IMEM=<hex>
+// tb_three_sipp_em_rvfi.sv — self-checking RVFI testbench for the 3-stage 3-SIPP-EM core.
+//   iverilog -g2012 -DRISCV_FORMAL ... ; vvp sim/tb_three_sipp_em_rvfi +IMEM=<hex>
 //
-// Prajna retires <=1 instr/cycle (in-order 3-stage), so a single RVFI channel
+// 3-SIPP-EM retires <=1 instr/cycle (in-order 3-stage), so a single RVFI channel
 // is exact. This TB references the core's RVFI port hierarchically
 // (dut.u_core.rvfi_*), exactly like tb_gandiva_rvfi does, and asserts the core
 // riscv-formal invariants over a real program run:
@@ -16,13 +16,13 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_prajna_rvfi;
+module tb_three_sipp_em_rvfi;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
   logic [31:0] tohost; logic tohost_we;
   logic        rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  prajna_soc dut (
+  three_sipp_em_soc dut (
     .clk(clk), .rst(rst),
     .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),

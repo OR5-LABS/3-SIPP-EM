@@ -1,7 +1,7 @@
 // ============================================================================
-// prajna_core.sv — "Prajna" (wisdom / insight): the AstraV AI/ML class core.
+// three_sipp_em_core.sv — "3-SIPP-EM" (wisdom / insight): the AstraV AI/ML class core.
 //
-// DISTINCT microarchitecture (does NOT instantiate gandiva_core). Prajna is a
+// DISTINCT microarchitecture (does NOT instantiate gandiva_core). 3-SIPP-EM is a
 // compact 3-stage in-order RV32IM machine written from scratch for this core:
 //
 //     Stage 1  IF      : PC + instruction fetch (single-cycle IMEM).
@@ -39,10 +39,10 @@
 //
 // where h0/h1 are the low/high signed halfwords of rs1 and g0/g1 those of rs2.
 // Together PDOT/PDOTA (int8, 4 lanes) and PDOT16/PDOT16A (int16, 2 lanes) give
-// Prajna a mixed-precision int8+int16 in-pipeline dot-product datapath.
+// 3-SIPP-EM a mixed-precision int8+int16 in-pipeline dot-product datapath.
 //
 // MATRIX-TILE ENGINE (the deepening — from dot-product to a systolic tile MAC):
-// Prajna now carries a 4x4 int32 ACCUMULATOR register file (ACC[i][j], i=row,
+// 3-SIPP-EM now carries a 4x4 int32 ACCUMULATOR register file (ACC[i][j], i=row,
 // j=col) and an outer-product-accumulate instruction. A full 4x4·4x4 int8->int32
 // matrix multiply C = A·B is the sum of four rank-1 outer products, one per
 // shared K-index k: C += A[:,k] (x) B[k,:]. Each such rank-1 update is done by a
@@ -72,14 +72,14 @@
 // Reuses ONLY the shared leaf cells: gandiva_pkg (types), gandiva_alu
 // (RV32I/ALU math), gandiva_muldiv (M-ext), gandiva_immgen (immediates),
 // gandiva_regfile (32x32 GPRs), gandiva_csr (M-mode CSR file + trap/MRET).
-// Everything else here is original to Prajna.
+// Everything else here is original to 3-SIPP-EM.
 // ============================================================================
 `include "gandiva_pkg.sv"
 
-module prajna_core
+module three_sipp_em_core
   import gandiva_pkg::*;
 #(
-  // Reset vector. prajna_soc runs from IMEM at 0 (the default); the official
+  // Reset vector. three_sipp_em_soc runs from IMEM at 0 (the default); the official
   // riscv-tests harness links its images at 0x8000_0000 and overrides this.
   parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000
 )(
@@ -148,8 +148,8 @@ module prajna_core
   output logic [XLEN-1:0]   rvfi_mem_wdata
 `endif
 );
-  // custom-0 opcode carrying the Prajna dot-product specialty
-  localparam logic [6:0] OP_PRAJNA = 7'b0001011;   // 0x0B (custom-0)
+  // custom-0 opcode carrying the 3-SIPP-EM dot-product specialty
+  localparam logic [6:0] OP_THREE_SIPP_EM = 7'b0001011;   // 0x0B (custom-0)
   // A-extension (atomics) opcode
   localparam logic [6:0] OP_AMO    = 7'b0101111;   // LR/SC/AMO<op>.W
 
@@ -179,7 +179,7 @@ module prajna_core
 
 `ifdef RISCV_FORMAL
   // ---- RVFI metadata carried WB alongside the committing instruction --------
-  // Sampled from the DE stage (which is where prajna executes + accesses memory,
+  // Sampled from the DE stage (which is where three_sipp_em executes + accesses memory,
   // since the memories are single-cycle) and presented one cycle later at WB,
   // so the RVFI port reflects the actually-retired instruction.
   logic [XLEN-1:0] wb_pc_wdata;                 // architectural next PC
@@ -316,7 +316,7 @@ module prajna_core
   logic      is_branch, is_jal, is_jalr, is_lui, is_auipc;
   logic      is_load, is_store, is_op, is_opimm, is_system, is_mext;
   logic      is_csr;                  // a Zicsr CSRRW/S/C (register or immediate)
-  logic      is_prajna;               // the specialty custom-0 op
+  logic      is_three_sipp_em;               // the specialty custom-0 op
   logic      is_amo;                  // A-extension (LR/SC/AMO<op>.W)
   br_op_e    br_op;
   logic      wr_rd;                   // instruction writes a GPR
@@ -329,7 +329,7 @@ module prajna_core
     is_branch   = 1'b0; is_jal = 1'b0; is_jalr = 1'b0;
     is_lui      = 1'b0; is_auipc = 1'b0;
     is_load     = 1'b0; is_store = 1'b0; is_op = 1'b0; is_opimm = 1'b0;
-    is_system   = 1'b0; is_mext = 1'b0; is_prajna = 1'b0; is_csr = 1'b0;
+    is_system   = 1'b0; is_mext = 1'b0; is_three_sipp_em = 1'b0; is_csr = 1'b0;
     is_amo      = 1'b0;
     br_op       = BR_NONE;
     wr_rd       = 1'b0;
@@ -424,13 +424,13 @@ module prajna_core
           endcase
         end
       end
-      OP_PRAJNA: begin
+      OP_THREE_SIPP_EM: begin
         // custom-0: dot-product + matrix-tile specialty.
         //   funct3 0 PDOT / 1 PDOTA / 2 PDOT16 / 3 PDOT16A  -> write rd
         //   funct3 4 POPA (outer-product accumulate)        -> ACC only, no rd
         //   funct3 5 ACCRD (read ACC[rs1])                  -> write rd
         //   funct3 6 ACCCLR (zero ACC)                      -> ACC only, no rd
-        is_prajna = 1'b1;
+        is_three_sipp_em = 1'b1;
         wr_rd = (funct3 != 3'b100) && (funct3 != 3'b110);
       end
       OP_AMO: begin
@@ -483,7 +483,7 @@ module prajna_core
   gandiva_alu u_alu (.op(alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
 
   // ==========================================================================
-  // DE : EXECUTE — Prajna DOT-PRODUCT MAC tree (the specialty)
+  // DE : EXECUTE — 3-SIPP-EM DOT-PRODUCT MAC tree (the specialty)
   // Four signed 8x8 products of the packed lanes of rs1 and rs2, reduced in a
   // balanced adder tree. PDOTA adds the current rd value (multiply-accumulate).
   // ==========================================================================
@@ -555,7 +555,7 @@ module prajna_core
   // via a dedicated read using rs1? To keep the 2-read-port RF, PDOTA uses the
   // forwarded/architectural value of rd read on a third path below.
   wire [XLEN-1:0] rd_old;
-  wire [XLEN-1:0] prajna_y =
+  wire [XLEN-1:0] three_sipp_em_y =
         (funct3 == 3'b001) ? (dot_sum + $signed(rd_old))     :  // PDOTA  (int8 MAC)
         (funct3 == 3'b010) ?  dot16_sum[31:0]                :  // PDOT16 (int16)
         (funct3 == 3'b011) ? (dot16_sum[31:0] + rd_old)      :  // PDOT16A(int16 MAC)
@@ -565,10 +565,10 @@ module prajna_core
   // Which custom-0 funct3 encodings write a GPR. POPA (4) and ACCCLR (6) update
   // the accumulator file only and must NOT write rd (so an assembler-chosen rd
   // like x0/x3 is left untouched); the dot-product forms (0..3) and ACCRD (5) do.
-  wire prajna_wr_rd = (funct3 != 3'b100) && (funct3 != 3'b110);
-  // POPA / ACCCLR commit conditions (a live, non-stalled prajna op in DE).
-  wire is_popa    = is_prajna && (funct3 == 3'b100);
-  wire is_accclr  = is_prajna && (funct3 == 3'b110);
+  wire three_sipp_em_wr_rd = (funct3 != 3'b100) && (funct3 != 3'b110);
+  // POPA / ACCCLR commit conditions (a live, non-stalled three_sipp_em op in DE).
+  wire is_popa    = is_three_sipp_em && (funct3 == 3'b100);
+  wire is_accclr  = is_three_sipp_em && (funct3 == 3'b110);
 
   // rd_old for PDOTA: read architectural rd, with WB forwarding.
   // A tiny dedicated async read of regs[rd] via a shadow — implemented by a
@@ -797,7 +797,7 @@ module prajna_core
   // DE : Zicsr + machine-mode trap unit
   // ==========================================================================
   // The CSR file itself is the shared gandiva_csr leaf cell (same M-mode
-  // register set and trap/MRET semantics as the rest of the family). Prajna
+  // register set and trap/MRET semantics as the rest of the family). 3-SIPP-EM
   // drives it from DE, which is where this core executes: the CSR is read
   // combinationally (pre-write, as the spec requires) and written in the same
   // cycle the instruction commits.
@@ -826,7 +826,7 @@ module prajna_core
         (csr_num == CSR_MSTATUS) ? ((csr_wval & ~32'h0002_1800) | 32'h0000_1800)
                                  : csr_wval;
 
-  // Exceptions raised in DE. Prajna services misaligned data accesses in
+  // Exceptions raised in DE. 3-SIPP-EM services misaligned data accesses in
   // hardware (the 2-beat path above), so the only architectural exceptions are
   // illegal instruction, ECALL and EBREAK. An illegal 16-bit (RVC) encoding
   // reaches DE as a NOP placeholder flagged by de_ill_c.
@@ -846,7 +846,7 @@ module prajna_core
 
   wire [XLEN-1:0] mtvec_val, mepc_val;
   gandiva_csr #(
-    // Prajna's true ISA: RV32 I + M + A (LR/SC/AMO.W) + C (RVC fetch) and the
+    // 3-SIPP-EM's true ISA: RV32 I + M + A (LR/SC/AMO.W) + C (RVC fetch) and the
     // custom-0 dot-product/matrix extension, advertised in the X bit.
     .MISA_VAL((32'b01 << 30) | (1 << 0) /*A*/ | (1 << 2) /*C*/ |
               (1 << 8) /*I*/ | (1 << 12) /*M*/ | (1 << 23) /*X*/)
@@ -876,7 +876,7 @@ module prajna_core
     if (is_amo)                 de_result = amo_wb;
     else if (is_load)           de_result = load_ext;
     else if (is_jal || is_jalr) de_result = link_val;
-    else if (is_prajna)         de_result = prajna_y;
+    else if (is_three_sipp_em)         de_result = three_sipp_em_y;
     else if (is_csr)            de_result = csr_rdata;   // rd = old CSR value
     else                        de_result = alu_y;   // ALU / LUI / AUIPC
   end
@@ -1134,7 +1134,7 @@ module prajna_core
   // ==========================================================================
   // RISC-V DEBUG MODULE (in-core, DMI-register style) — minimal but real.
   //
-  // Implements the three required primitives against Prajna's 3-stage pipeline:
+  // Implements the three required primitives against 3-SIPP-EM's 3-stage pipeline:
   //   1) HALT   : haltreq (DMCONTROL bit31) halts the hart at the next clean
   //               instruction boundary. The held-but-not-yet-committed DE
   //               instruction's PC is saved to dpc; dcsr.cause is set (3=haltreq
@@ -1291,7 +1291,7 @@ module prajna_core
 `ifdef RISCV_FORMAL
   // ==========================================================================
   // RVFI retirement port — single channel driven from the WB stage.
-  // Prajna retires at most one instruction per cycle (in-order 3-stage), so a
+  // 3-SIPP-EM retires at most one instruction per cycle (in-order 3-stage), so a
   // single channel is exact: every asserted rvfi_valid is one committed instr.
   // ==========================================================================
   assign rvfi_valid     = wb_valid;

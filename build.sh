@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build & run the Prajna AI/ML (RV32IM + prajna_mac) smoke under Verilator.
+# Build & run the 3-SIPP-EM AI/ML (RV32IM + three_sipp_em_mac) smoke under Verilator.
 set -euo pipefail
 cd "$(dirname "$0")"
 . tests/verdict.sh
@@ -11,21 +11,21 @@ mkdir -p sim programs/build build/test-logs
 
 # compile the smoke (.text.init at IMEM 0 via the shared link.ld)
 "$GCC" -march=rv32im_zicsr -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax \
-  -T shared/sw/link.ld programs/prajna_smoke.S -o programs/build/prajna_smoke.elf
-"$OBJCOPY" -O binary -j .text programs/build/prajna_smoke.elf programs/build/prajna_smoke.bin
-python3 shared/sw/bin2hex.py programs/build/prajna_smoke.bin programs/build/prajna_smoke.hex
+  -T shared/sw/link.ld programs/three_sipp_em_smoke.S -o programs/build/three_sipp_em_smoke.elf
+"$OBJCOPY" -O binary -j .text programs/build/three_sipp_em_smoke.elf programs/build/three_sipp_em_smoke.bin
+python3 shared/sw/bin2hex.py programs/build/three_sipp_em_smoke.bin programs/build/three_sipp_em_smoke.hex
 
-echo "Building Prajna SoC (DISTINCT prajna_core RV32IM + in-pipeline dot-product MAC)..."
-# Prajna has its OWN pipeline (rtl/prajna_core.sv); it reuses ONLY the shared
+echo "Building 3-SIPP-EM SoC (DISTINCT three_sipp_em_core RV32IM + in-pipeline dot-product MAC)..."
+# 3-SIPP-EM has its OWN pipeline (rtl/three_sipp_em_core.sv); it reuses ONLY the shared
 # stateless leaf cells (pkg/alu/muldiv/immgen/regfile) — not gandiva_core.
-build_sim sim/tb_prajna \
-  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_prajna \
+build_sim sim/tb_three_sipp_em \
+  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_csr.sv" \
-  rtl/prajna_core.sv rtl/prajna_soc.sv tb/tb_prajna.sv
+  rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
-echo "Running Prajna AI/ML smoke..."
+echo "Running 3-SIPP-EM AI/ML smoke..."
 LOG=build/test-logs/build.sim.log
-run_sim "$LOG" sim/tb_prajna +IMEM="$(pwd)/programs/build/prajna_smoke.hex"
+run_sim "$LOG" sim/tb_three_sipp_em +IMEM="$(pwd)/programs/build/three_sipp_em_smoke.hex"
 expect_pass "$LOG" '\[TB\] PASS'

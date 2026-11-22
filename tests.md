@@ -28,7 +28,7 @@ Run with `make isa` or `./run_isa.sh`. Uses official upstream `riscv-tests` sour
 | **rv32ua** | Atomic memory operations (`LR.W`, `SC.W`, all 9 AMOs) | 10 | **10/10 PASS** |
 | **rv32uc** | Compressed instruction suite (`rvc`) | 1 | **1/1 PASS** |
 | **rv32mi** | Machine-mode privileged and CSR suite | 16 | **11/16 PASS** (5 skipped) |
-| **local** | Directed custom decode test (`tests/isa/prajna_decode.S`) | 1 | **1/1 PASS** |
+| **local** | Directed custom decode test (`tests/isa/three_sipp_em_decode.S`) | 1 | **1/1 PASS** |
 | **Total** | | **78** | **73 PASS, 5 SKIPPED (0 FAIL)** |
 
 ### Skipped Tests & Architectural Reasons

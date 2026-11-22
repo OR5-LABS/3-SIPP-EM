@@ -1,12 +1,12 @@
 // riscv_test.h -- the riscv-tests "p" (physical memory, no virtual memory)
-// environment, adapted for the Prajna SoC.  Structure and semantics follow
+// environment, adapted for the 3-SIPP-EM SoC.  Structure and semantics follow
 // riscv-test-env/p/riscv_test.h (BSD licence, see ../riscv-tests/LICENSE):
 // the same reset sequence (clear x1-x31, open PMP entry 0, no delegation) and
 // the same trap_vector with the weak mtvec_handler hook, so the vendored test
 // bodies are used completely unmodified.
 //
-// Prajna-specific changes:
-//   * Prajna is an M-mode-only RV32 core.  There is no supervisor or user mode,
+// 3-SIPP-EM-specific changes:
+//   * 3-SIPP-EM is an M-mode-only RV32 core.  There is no supervisor or user mode,
 //     so the S-mode/U-mode set-up (RVTEST_ENABLE_SUPERVISOR, stvec/medeleg
 //     delegation, the mret into U-mode) is dropped and every test body runs in
 //     machine mode, which can execute the RV32U test code unchanged.
@@ -14,21 +14,21 @@
 //     omitted.  pmpaddr0/pmpcfg0 writes are kept (harmless: unimplemented CSR
 //     writes are ignored) so the sequence stays recognisably the p env.
 //   * Results go to the SoC's memory-mapped tohost register at 0x2000_0000,
-//     which tb_prajna_isa.sv watches, instead of a tohost symbol polled by a
+//     which tb_three_sipp_em_isa.sv watches, instead of a tohost symbol polled by a
 //     host front-end.  PASS writes 1, FAIL writes (TESTNUM<<1)|1, and an
 //     unexpected trap writes TESTNUM|1337 through the same ecall path.
-#ifndef _ENV_PRAJNA_PHYSICAL_SINGLE_CORE_H
-#define _ENV_PRAJNA_PHYSICAL_SINGLE_CORE_H
+#ifndef _ENV_THREE_SIPP_EM_PHYSICAL_SINGLE_CORE_H
+#define _ENV_THREE_SIPP_EM_PHYSICAL_SINGLE_CORE_H
 
 #include "encoding.h"
 
-#define PRAJNA_TOHOST 0x20000000
+#define THREE_SIPP_EM_TOHOST 0x20000000
 
 //-----------------------------------------------------------------------
 // Begin Macro
 //-----------------------------------------------------------------------
 
-// Prajna has machine mode only: every "run this in U/M mode" selector is the
+// 3-SIPP-EM has machine mode only: every "run this in U/M mode" selector is the
 // same empty init here.
 #define RVTEST_RV32U                                                    \
   .macro init;                                                          \
@@ -113,8 +113,8 @@ handle_exception:                                                       \
         /* some unhandlable exception occurred */                       \
   1:    ori TESTNUM, TESTNUM, 1337;                                     \
   write_tohost:                                                         \
-        /* Prajna: 32-bit store to the SoC tohost register */           \
-        li t5, PRAJNA_TOHOST;                                           \
+        /* 3-SIPP-EM: 32-bit store to the SoC tohost register */           \
+        li t5, THREE_SIPP_EM_TOHOST;                                           \
         sw TESTNUM, 0(t5);                                              \
         j write_tohost;                                                 \
 reset_vector:                                                           \

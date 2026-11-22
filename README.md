@@ -14,7 +14,7 @@
 
 ---
 
-**3-SIPP-EM** (formerly *Prajna*) (*"wisdom / insight"*) is an edge AI/ML-focused 32-bit RISC-V processor core written in SystemVerilog. Engineered as a compact, high-efficiency 3-stage pipeline, Prajna integrates hardware acceleration for quantized neural network inference directly into its integer execution datapath, avoiding peripheral MMIO latency.
+**3-SIPP-EM** (formerly *3-SIPP-EM*) (*"wisdom / insight"*) is an edge AI/ML-focused 32-bit RISC-V processor core written in SystemVerilog. Engineered as a compact, high-efficiency 3-stage pipeline, 3-SIPP-EM integrates hardware acceleration for quantized neural network inference directly into its integer execution datapath, avoiding peripheral MMIO latency.
 
 ---
 
@@ -175,11 +175,11 @@ Negative control: corrupted `rv32ui/add` test is reliably flagged with `ISA: FAI
 ├── benchmarks.md               CoreMark & Dhrystone methodology and results
 ├── tests.md                    full pass/fail results and architectural breakdown
 ├── rtl/
-│   ├── prajna_core.sv          3-stage pipeline, ML dot-product, matrix accumulator
-│   └── prajna_soc.sv           minimal SoC top (IMEM, DRAM, tohost)
+│   ├── three_sipp_em_core.sv          3-stage pipeline, ML dot-product, matrix accumulator
+│   └── three_sipp_em_soc.sv           minimal SoC top (IMEM, DRAM, tohost)
 ├── shared/
 │   └── gandiva/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, CSR, RVC)
-├── tb/                         testbenches (tb_prajna, tb_prajna_debug, tb_prajna_isa, tb_prajna_rvfi)
+├── tb/                         testbenches (tb_three_sipp_em, tb_three_sipp_em_debug, tb_three_sipp_em_isa, tb_three_sipp_em_rvfi)
 ├── coremark/                   CoreMark bare-metal port + run scripts
 ├── dhrystone/                  Dhrystone 2.1 bare-metal port + run scripts
 ├── programs/                   test assembly sources & hex generators

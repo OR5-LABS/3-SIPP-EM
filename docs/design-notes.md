@@ -1,10 +1,10 @@
 <p align="center"><a href="https://or5.org"><img src="assets/or5-logo.png" alt="OR5 Labs" width="120"></a></p>
 
-# Prajna
+# 3-SIPP-EM
 
 **AI/ML inference core with an int8 dot-product instruction**. Part of the OR5 Labs AstraV core family.
 
-[![CI](https://github.com/OR5-LABS/prajna/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/prajna/actions/workflows/ci.yml)
+[![CI](https://github.com/OR5-LABS/three_sipp_em/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/three_sipp_em/actions/workflows/ci.yml)
 
 > **Status: research prototype.** It builds and passes its own self-checking simulations (see [Test status](#test-status)). It has not been through architectural compliance testing, formal verification or silicon, and is not yet production-ready.
 

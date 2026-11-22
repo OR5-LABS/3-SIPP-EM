@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_matmul.sh — build & run the Prajna MATRIX-TILE directed test.
+# run_matmul.sh — build & run the 3-SIPP-EM MATRIX-TILE directed test.
 # Computes a 4x4.4x4 int8->int32 matmul via POPA/ACCRD/ACCCLR and checks every
 # int32 element against a Python golden baked into the program.
 #   bash run_matmul.sh        # positive: expect "[TB] PASS"
@@ -19,22 +19,22 @@ if [ "${1:-}" = "neg" ]; then NEGDEF="-DNEG"; echo "NEGATIVE CONTROL (element 5 
 # -x assembler-with-cpp so the .S runs through the C preprocessor (#ifdef NEG).
 "$GCC" -x assembler-with-cpp $NEGDEF \
   -march=rv32im_zicsr -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax \
-  -T shared/sw/link.ld programs/prajna_matmul.S -o programs/build/prajna_matmul.elf
-"$OBJCOPY" -O binary -j .text programs/build/prajna_matmul.elf programs/build/prajna_matmul.bin
-python3 shared/sw/bin2hex.py programs/build/prajna_matmul.bin programs/build/prajna_matmul.hex
+  -T shared/sw/link.ld programs/three_sipp_em_matmul.S -o programs/build/three_sipp_em_matmul.elf
+"$OBJCOPY" -O binary -j .text programs/build/three_sipp_em_matmul.elf programs/build/three_sipp_em_matmul.bin
+python3 shared/sw/bin2hex.py programs/build/three_sipp_em_matmul.bin programs/build/three_sipp_em_matmul.hex
 
-echo "Building Prajna SoC (matrix-tile engine test)..."
-# gandiva_rvc is required by prajna_core's RVC fetch path.
-build_sim sim/tb_prajna_matmul \
-  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_prajna_matmul \
+echo "Building 3-SIPP-EM SoC (matrix-tile engine test)..."
+# gandiva_rvc is required by three_sipp_em_core's RVC fetch path.
+build_sim sim/tb_three_sipp_em_matmul \
+  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_matmul \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_csr.sv" \
-  rtl/prajna_core.sv rtl/prajna_soc.sv tb/tb_prajna.sv
+  rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
-echo "Running Prajna matrix-tile directed test..."
+echo "Running 3-SIPP-EM matrix-tile directed test..."
 LOG=build/test-logs/matmul.sim.log
-run_sim "$LOG" sim/tb_prajna_matmul +IMEM="$(pwd)/programs/build/prajna_matmul.hex"
+run_sim "$LOG" sim/tb_three_sipp_em_matmul +IMEM="$(pwd)/programs/build/three_sipp_em_matmul.hex"
 # The negative control deliberately corrupts golden element 5, so the testbench
 # MUST report a failing verdict there; the positive run MUST report [TB] PASS.
 if [ -n "$NEGDEF" ]; then expect_fail "$LOG" '\[TB\] FAIL'

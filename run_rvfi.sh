@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# run_rvfi.sh — build & run the Prajna RVFI self-checking testbench under Verilator.
-# Compiles prajna_core with -DRISCV_FORMAL so its RVFI retirement port exists,
-# then runs the real prajna_smoke program and asserts the RVFI invariants.
+# run_rvfi.sh — build & run the 3-SIPP-EM RVFI self-checking testbench under Verilator.
+# Compiles three_sipp_em_core with -DRISCV_FORMAL so its RVFI retirement port exists,
+# then runs the real three_sipp_em_smoke program and asserts the RVFI invariants.
 #   bash run_rvfi.sh        # positive: expect "RVFI: PASS"
 #   bash run_rvfi.sh neg    # negative control: expect "RVFI: FAIL"
 set -euo pipefail
@@ -15,25 +15,25 @@ mkdir -p sim programs/build build/test-logs
 
 # (re)build the smoke program (same recipe as build.sh)
 "$GCC" -march=rv32im_zicsr -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax \
-  -T shared/sw/link.ld programs/prajna_smoke.S -o programs/build/prajna_smoke.elf
-"$OBJCOPY" -O binary -j .text programs/build/prajna_smoke.elf programs/build/prajna_smoke.bin
-python3 shared/sw/bin2hex.py programs/build/prajna_smoke.bin programs/build/prajna_smoke.hex
+  -T shared/sw/link.ld programs/three_sipp_em_smoke.S -o programs/build/three_sipp_em_smoke.elf
+"$OBJCOPY" -O binary -j .text programs/build/three_sipp_em_smoke.elf programs/build/three_sipp_em_smoke.bin
+python3 shared/sw/bin2hex.py programs/build/three_sipp_em_smoke.bin programs/build/three_sipp_em_smoke.hex
 
-echo "Building Prajna RVFI testbench (-DRISCV_FORMAL)..."
+echo "Building 3-SIPP-EM RVFI testbench (-DRISCV_FORMAL)..."
 # gandiva_rvc is pulled in for the core's RVC fetch AND for the TB's independent
 # instruction-at-pc reconstruction (check d).
-build_sim sim/tb_prajna_rvfi \
-  $VERILATOR -DRISCV_FORMAL -I"$G" -Irtl --Mdir sim -o tb_prajna_rvfi \
+build_sim sim/tb_three_sipp_em_rvfi \
+  $VERILATOR -DRISCV_FORMAL -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_rvfi \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_csr.sv" \
-  rtl/prajna_core.sv rtl/prajna_soc.sv tb/tb_prajna_rvfi.sv
+  rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em_rvfi.sv
 
 NEGARG=""
 if [ "${1:-}" = "neg" ]; then NEGARG="+NEG=1"; echo "Running NEGATIVE CONTROL (order-checker injection)..."
-else echo "Running Prajna RVFI checker..."; fi
+else echo "Running 3-SIPP-EM RVFI checker..."; fi
 LOG=build/test-logs/rvfi.sim.log
-run_sim "$LOG" sim/tb_prajna_rvfi +IMEM="$(pwd)/programs/build/prajna_smoke.hex" $NEGARG
+run_sim "$LOG" sim/tb_three_sipp_em_rvfi +IMEM="$(pwd)/programs/build/three_sipp_em_smoke.hex" $NEGARG
 # The negative control skips one rvfi_order tick, so checker (a) MUST fire and
 # the testbench MUST print RVFI: FAIL; the positive run MUST print RVFI: PASS.
 if [ -n "$NEGARG" ]; then expect_fail "$LOG" 'RVFI: FAIL'

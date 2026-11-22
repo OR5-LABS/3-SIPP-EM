@@ -1,6 +1,6 @@
 // ============================================================================
-// tb_prajna_debug.sv — self-checking RISC-V Debug-Module testbench for the
-// 3-stage Prajna core. Prajna exposes a DMI-register-style debug port (not a
+// tb_three_sipp_em_debug.sv — self-checking RISC-V Debug-Module testbench for the
+// 3-stage 3-SIPP-EM core. 3-SIPP-EM exposes a DMI-register-style debug port (not a
 // JTAG TAP), so this TB drives dbg_req/dbg_write/dbg_addr/dbg_wdata directly
 // and reads back dbg_rdata — same DATA0/DMCONTROL/DMSTATUS/COMMAND register map
 // and Access-Register abstract-command encoding as the gandiva/kavacha DMs.
@@ -23,7 +23,7 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_prajna_debug;
+module tb_three_sipp_em_debug;
   localparam [31:0] DRAM_BASE = 32'h8000_0000;
   localparam [31:0] SENTINEL  = 32'h0000_7777;   // debug-written x1 value
 
@@ -45,7 +45,7 @@ module tb_prajna_debug;
   logic [31:0] dbg_wdata, dbg_rdata;
   logic        dbg_halted;
 
-  prajna_core dut (
+  three_sipp_em_core dut (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
@@ -56,7 +56,7 @@ module tb_prajna_debug;
     .dbg_wdata(dbg_wdata), .dbg_rdata(dbg_rdata), .dbg_halted(dbg_halted)
   );
 
-  // ---- memories (mirror prajna_soc: single-cycle imem, DRAM @0x8000_0000) ----
+  // ---- memories (mirror three_sipp_em_soc: single-cycle imem, DRAM @0x8000_0000) ----
   logic [31:0] imem [0:8191];
   logic [31:0] dram [0:8191];
 

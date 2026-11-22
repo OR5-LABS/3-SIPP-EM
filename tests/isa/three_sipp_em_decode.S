@@ -1,11 +1,11 @@
-# Prajna directed ISA test — illegal-instruction decode and mstatus WARL.
+# 3-SIPP-EM directed ISA test — illegal-instruction decode and mstatus WARL.
 #
 # Written in the riscv-tests style (same riscv_test.h / test_macros.h as the
 # official suites) for behavior the vendored rv32ui/rv32um/rv32mi sources do not
 # reach on this core. Run by ./run_isa.sh as the "local" suite.
 #
 #   test 2  an illegal 16-bit (RVC) encoding raises illegal instruction, not a
-#           silently substituted NOP   (guards rtl/prajna_core.sv de_ill_c)
+#           silently substituted NOP   (guards rtl/three_sipp_em_core.sv de_ill_c)
 #   test 3  SLLI with shamt[5] set is illegal in RV32
 #           (the same rule rv32mi/shamt checks; kept here as a local guard)
 #   test 4  an OP-opcode R-type with a reserved funct7 is illegal

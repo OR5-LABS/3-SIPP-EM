@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/verdict.sh — shared build/verdict helpers for the Prajna test scripts.
+# tests/verdict.sh — shared build/verdict helpers for the 3-SIPP-EM test scripts.
 # Sourced (not executed) by build.sh, run_debug.sh, run_matmul.sh, run_rvfi.sh
 # and run_isa.sh.
 
