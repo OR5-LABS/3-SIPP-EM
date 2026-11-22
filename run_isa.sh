@@ -23,10 +23,10 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 . tests/verdict.sh
-IVL="${IVERILOG:-iverilog}"; VVP="${VVP:-vvp}"
+
+TCP=$(find_gcc)
+GCC="$TCP-gcc"; OBJCOPY="$TCP-objcopy"
 G=shared/gandiva/rtl
-TC="${RISCV_TC:-$(dirname "$(command -v riscv-none-elf-gcc || echo /opt/riscv/bin/riscv-none-elf-gcc)")}"
-GCC="$TC/riscv-none-elf-gcc"; OBJCOPY="$TC/riscv-none-elf-objcopy"
 CMP=third_party/compliance; ENV=$CMP/env_p
 SUITES="${*:-rv32ui rv32um rv32ua rv32uc rv32mi local}"
 OUT=build/isa
@@ -43,7 +43,7 @@ declare -A SKIP=(
 
 echo "== Compiling tb_prajna_isa =="
 build_sim sim/tb_prajna_isa \
-  "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_prajna_isa \
+  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_prajna_isa \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_csr.sv" \
@@ -78,13 +78,13 @@ for d in $SUITES; do
       printf "  %-22s FAIL [build error, see %s]\n" "$d/$t" "$OUT/$d-$t.cc.log"
       fail=$((fail+1)); failed="$failed $d/$t"; continue
     fi
-    res=$("$VVP" sim/tb_prajna_isa +HEX="$OUT/$d-$t.hex" 2>&1); vrc=$?
+    res=$(sim/tb_prajna_isa +HEX="$OUT/$d-$t.hex" 2>&1); vrc=$?
     echo "$res" > "$OUT/$d-$t.sim.log"
     if [ "$vrc" -eq 0 ] && echo "$res" | grep -q "^ISA: PASS$"; then
       printf "  %-22s PASS\n" "$d/$t"; pass=$((pass+1))
     else
       why=$(echo "$res" | grep -aE "^ISA: (FAIL|TIMEOUT)" | head -1)
-      printf "  %-22s FAIL [%s; vvp exit %s]\n" "$d/$t" "${why:-no ISA verdict}" "$vrc"
+      printf "  %-22s FAIL [%s; sim exit %s]\n" "$d/$t" "${why:-no ISA verdict}" "$vrc"
       fail=$((fail+1)); failed="$failed $d/$t"
     fi
   done
@@ -97,9 +97,6 @@ echo "==== ISA: $pass passed, $fail failed, $skip skipped of $((pass+fail+skip))
 # really executes the test bodies — a broken environment that fell straight
 # through to RVTEST_PASS would be caught here.
 # ---------------------------------------------------------------------------
-# rv32ui/add.S is a thin wrapper that #includes ../rv64ui/add.S, so the
-# corruption goes into a patched copy of the rv64 body next to a copy of the
-# wrapper, keeping the relative include intact.
 neg_ok=0
 rm -rf "$OUT/neg"; mkdir -p "$OUT/neg/rv32ui" "$OUT/neg/rv64ui"
 cp "$CMP/riscv-tests/isa/rv32ui/add.S" "$OUT/neg/rv32ui/add.S"
@@ -109,7 +106,7 @@ if cmp -s "$OUT/neg/rv64ui/add.S" "$CMP/riscv-tests/isa/rv64ui/add.S"; then
   echo "negative control BROKEN: the corruption patch no longer applies to rv64ui/add.S"
   failed="$failed negative-control"
 elif build_one rv32ui "$OUT/neg/rv32ui/add.S" neg_add; then
-  "$VVP" sim/tb_prajna_isa +HEX="$OUT/neg_add.hex" > "$OUT/neg_add.sim.log" 2>&1
+  sim/tb_prajna_isa +HEX="$OUT/neg_add.hex" > "$OUT/neg_add.sim.log" 2>&1
   grep -q "^ISA: FAIL (testnum 2)$" "$OUT/neg_add.sim.log" && neg_ok=1
 fi
 if [ $neg_ok = 1 ]; then

@@ -7,10 +7,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 . tests/verdict.sh
-IVL="${IVERILOG:-iverilog}"; VVP="${VVP:-vvp}"
+
+TCP=$(find_gcc)
+GCC="$TCP-gcc"; OBJCOPY="$TCP-objcopy"
 G=shared/gandiva/rtl
-TC="${RISCV_TC:-$(dirname "$(command -v riscv-none-elf-gcc || echo /opt/riscv/bin/riscv-none-elf-gcc)")}"
-GCC="$TC/riscv-none-elf-gcc"; OBJCOPY="$TC/riscv-none-elf-objcopy"
 mkdir -p sim programs/build build/test-logs
 
 NEGDEF=""
@@ -21,12 +21,12 @@ if [ "${1:-}" = "neg" ]; then NEGDEF="-DNEG"; echo "NEGATIVE CONTROL (element 5 
   -march=rv32im_zicsr -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax \
   -T shared/sw/link.ld programs/prajna_matmul.S -o programs/build/prajna_matmul.elf
 "$OBJCOPY" -O binary -j .text programs/build/prajna_matmul.elf programs/build/prajna_matmul.bin
-python shared/sw/bin2hex.py programs/build/prajna_matmul.bin programs/build/prajna_matmul.hex
+python3 shared/sw/bin2hex.py programs/build/prajna_matmul.bin programs/build/prajna_matmul.hex
 
 echo "Building Prajna SoC (matrix-tile engine test)..."
 # gandiva_rvc is required by prajna_core's RVC fetch path.
 build_sim sim/tb_prajna_matmul \
-  "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_prajna_matmul \
+  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_prajna_matmul \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_csr.sv" \
@@ -34,7 +34,7 @@ build_sim sim/tb_prajna_matmul \
 
 echo "Running Prajna matrix-tile directed test..."
 LOG=build/test-logs/matmul.sim.log
-run_sim "$LOG" "$VVP" sim/tb_prajna_matmul +IMEM="$(pwd)/programs/build/prajna_matmul.hex"
+run_sim "$LOG" sim/tb_prajna_matmul +IMEM="$(pwd)/programs/build/prajna_matmul.hex"
 # The negative control deliberately corrupts golden element 5, so the testbench
 # MUST report a failing verdict there; the positive run MUST report [TB] PASS.
 if [ -n "$NEGDEF" ]; then expect_fail "$LOG" '\[TB\] FAIL'
