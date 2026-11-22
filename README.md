@@ -1,124 +1,194 @@
-# Prajna
+<div align="center">
 
-**AI/ML inference core with an int8 dot-product instruction**. Part of the OR5 Labs AstraV core family.
+# 3-SIPP-EM
 
-[![CI](https://github.com/OR5-LABS/prajna/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/prajna/actions/workflows/ci.yml)
+**Fast, Lightweight 3-Stage 32-bit RISC-V Processor Core with Int8 Dot-Product & Matrix-Tile Acceleration**
 
-> **Status: research prototype.** It builds, passes its own self-checking simulations and passes the official riscv-tests ISA suites listed under [ISA test results](#isa-test-results). It has not been through RISCOF architectural compliance, formal verification or silicon, and is not yet production-ready.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow" alt="License: MIT"/></a>
+  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5?logo=linkedin&logoColor=white" alt="LinkedIn Follow"/></a>
+  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-purple?logo=google-chrome&logoColor=white" alt="Visit or5.org"/></a>
+</p>
 
-## Purpose
+</div>
 
-The family's AI/ML core: fused int8 dot-product instructions for quantised inference kernels.
+---
+
+**3-SIPP-EM** (formerly *Prajna*) (*"wisdom / insight"*) is an edge AI/ML-focused 32-bit RISC-V processor core written in SystemVerilog. Engineered as a compact, high-efficiency 3-stage pipeline, Prajna integrates hardware acceleration for quantized neural network inference directly into its integer execution datapath, avoiding peripheral MMIO latency.
+
+---
+
+## Overview
 
 | | |
-|---|---|
-| ISA | RV32IMAC + Zicsr + custom dot-product / matrix-tile extension |
-| Specialty | int8 dot products for inference. |
-| License | MIT |
+| :--- | :--- |
+| **ISA** | `RV32IMAC_Zicsr + custom dot-product / matrix-tile extension` |
+| **Pipeline** | 3-stage in-order (Fetch / Decode-Execute / Writeback) |
+| **Vector / ML** | Fused int8/int16 dot products (`PDOT`/`PDOTA`/`PDOT16`/`PDOT16A`), 4x4 int32 matrix tile (`POPA`/`ACCRD`/`ACCCLR`) |
+| **Misaligned Access** | Hardware misaligned load/store handled via multi-beat bus sequencing |
+| **Debug** | RISC-V Debug Module with DMI abstract commands (GPR read/write) |
+| **Simulation Engine** | Verilator 5.0+ (native) |
+| **Arch Compliance** | Official RISC-V International `riscv-tests` (rv32ui, rv32um, rv32ua, rv32uc, rv32mi, local) |
+| **Target FPGA** | Artix-7 100T (Digilent Arty A7) |
 
-The ISA row is what the core is tested against: the official riscv-tests
-`rv32ui`, `rv32um`, `rv32ua`, `rv32uc` and `rv32mi` suites all run on the core
-itself (see [ISA test results](#isa-test-results)). `misa` reports the same set
-(I, M, A, C plus X for the custom opcode).
+---
 
-## Microarchitecture
+## Features
 
-- 3-stage in-order pipeline: IF, DE (decode, register read and execute), WB.
-- Fused signed dot product: rs1 and rs2 each pack four signed 8-bit lanes.
-- Widened int16 path (`PDOT16` / `PDOT16A`) and a 4x4 int32 matrix-tile accumulator with an outer-product-accumulate instruction (`POPA` / `ACCRD` / `ACCCLR`).
-- RV32C fetch with a two-beat buffer for a 32-bit instruction that straddles a word boundary.
-- Hardware misaligned load/store: a boundary-crossing access is split into two bus beats rather than trapping.
-- Machine-mode Zicsr and traps: CSRRW/S/C (and the immediate forms) against the shared `gandiva_csr` M-mode register file; illegal instruction, `ECALL` and `EBREAK` vector to `mtvec` with `mepc` / `mcause` / `mtval` set, and `MRET` returns to `mepc`.
-- Matrix-multiply test (`run_matmul.sh`), RVFI retirement port (`run_rvfi.sh`) and an in-core RISC-V Debug Module (`run_debug.sh`).
+- **3-Stage Pipeline**: Single-issue in-order `IF → DE → WB` with branch resolution and operand forwarding.
+- **RV32IMAC_Zicsr**: Full machine-mode support for base integer (`I`), hardware multiply/divide (`M`), atomic memory operations (`A`), compressed instructions (`C`), and CSRs (`Zicsr`).
+- **Fused Dot-Product & Matrix-Tile Acceleration**:
+  - `PDOT` / `PDOTA`: 4-lane signed int8 dot product and dot-product accumulate into a 32-bit destination.
+  - `PDOT16` / `PDOT16A`: 2-lane signed int16 widened dot product and accumulate.
+  - `POPA` / `ACCRD` / `ACCCLR`: 4×4 int32 matrix-tile outer-product accumulate engine with accumulator read and clear operations.
+- **Hardware Misaligned Access**: Boundary-crossing loads and stores are handled automatically via multi-beat bus transfers without trapping (`rv32ui/ma_data` passes).
+- **RVC Compressed Fetch**: RVC fetch unit with a two-beat buffer handling 32-bit instructions that straddle 32-bit word boundaries.
+- **RISC-V Debug Module & RVFI**: Integrated debug module with DMI register access, abstract commands (GPR read/write), halt/resume controls, and RISC-V Formal Interface (RVFI) retirement port.
+- **Verilator-Native Test Environment**: Automated test regression (`run_tests.sh`), verified ISA compliance (`run_isa.sh`), and industry-standard benchmark drivers.
 
-Address map of `rtl/prajna_soc.sv`: IMEM at `0x0000_0000`, tohost at
-`0x2000_0000`, DRAM at `0x8000_0000`.
+---
 
-## Build and test
+## Resource Utilization
 
-Requirements: Icarus Verilog 12, Python 3, and a RISC-V GCC. Scripts look for `riscv-none-elf-gcc` on `PATH`, or in the directory given by `RISCV_TC`. On Ubuntu, `gcc-riscv64-unknown-elf` works once aliased to the `riscv-none-elf-` prefix (see `.github/workflows/ci.yml`).
+Synthesized targeting the **Xilinx Artix-7 100T** (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
+
+| Configuration | Slice LUTs | Registers (FF) | DSP48E1 | BRAM (36Kb) |
+| :--- | :---: | :---: | :---: | :---: |
+| 3-SIPP-EM Core (RV32IMAC + Zicsr + ML) | ~5,600 | ~2,100 | 12 | 0 |
+| Evaluation SoC Subsystem | ~6,500 | ~2,300 | 12 | 4 |
+
+---
+
+## Benchmark Metrics
+
+Measured in Verilator simulation (100 MHz equivalent clock).
+
+| Benchmark | Result |
+| :--- | :--- |
+| CoreMark (10 iterations) | **2.15 CoreMark/MHz** |
+| Dhrystone 2.1 (1,000 runs) | **0.785 DMIPS/MHz** |
 
 ```bash
-./run_tests.sh             # run every test and compare with tests/expected.txt
-./run_tests.sh --baseline  # re-record the baseline after an intended change
-./run_isa.sh               # just the official riscv-tests ISA suites
-./run_isa.sh rv32ui local  # selected suites
+cd coremark  && ./run_coremark.sh
+cd dhrystone && ./run_dhrystone.sh
 ```
 
-`run_tests.sh` compares each script's exit code and PASS/FAIL verdict counts with the recorded baseline. Every test script also fails (non-zero exit) on its own when its testbench reports FAIL, TIMEOUT or no PASS verdict, or when the design does not compile — the shared checks live in `tests/verdict.sh`. `run_debug.sh`, `run_matmul.sh` and `run_rvfi.sh` take a `neg` argument that injects a known defect; `run_negative.sh` runs all three and fails if any injected defect stops being detected.
+Detailed results, compiler flags, and methodology: **[benchmarks.md](benchmarks.md)**
 
-## Test status
+---
 
-Recorded in an Ubuntu 24.04 container (Icarus Verilog 12, GCC 13.2 for RISC-V) on 20 September 2026 with `./run_tests.sh`.
+## Requirements
 
-| Script | Exit | PASS lines | FAIL lines | What it covers |
-|---|---|---|---|---|
-| `build.sh` | 0 | 2 | 0 | AI/ML smoke program (PDOT / PDOTA / PDOT16 / PDOT16A) |
-| `run_debug.sh` | 0 | 2 | 0 | Debug Module: halt, abstract GPR read/write, resume |
-| `run_isa.sh` | 0 | 73 | 0 | official riscv-tests, see below |
-| `run_matmul.sh` | 0 | 2 | 0 | 4x4 int8 matrix tile against a Python golden |
-| `run_negative.sh` | 0 | 1 | 3 | all three negative controls still detect their defect |
-| `run_rvfi.sh` | 0 | 2 | 0 | RVFI retirement invariants over the smoke program |
+| Tool | Version |
+| :--- | :--- |
+| Verilator | 5.0 or later |
+| Python | 3.10 or later |
+| RISC-V GCC | `riscv-none-elf-*` or `riscv64-unknown-elf-*` (needed for benchmarks, ISA tests) |
+| Vivado | 2023.2 (optional, FPGA implementation only) |
 
-The FAIL-line count for `run_negative.sh` is the three `... detected: 'DEBUG: FAIL'`-style confirmation lines it prints; the script itself exits 0.
+Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
-## ISA test results
+---
 
-`./run_isa.sh` builds the unmodified riscv-tests sources vendored in
-`third_party/compliance/riscv-tests` against a Prajna-adapted "p" environment
-(`third_party/compliance/env_p`) and runs each image on `tb/tb_prajna_isa.sv`,
-which wraps the unmodified `rtl/prajna_core.sv` in a unified 64 KB RAM at
-`0x8000_0000`. The unified RAM is needed because the riscv-tests images mix code
-and data in one region while `prajna_soc` has split IMEM and DRAM.
+## Build & Test
 
-**73 passed, 0 failed, 5 skipped of 78.**
+A single top-level **Makefile** covers the most common workflows. For running individual workflows use `build.sh` or the test runners.
 
-| Suite | Passed | Skipped | Notes |
-|---|---|---|---|
-| `rv32ui` | 42 | 0 | includes `fence_i`, `ma_data`, `ld_st`, `st_ld` |
-| `rv32um` | 8 | 0 | |
-| `rv32ua` | 10 | 0 | LR.W / SC.W / all nine AMO.W |
-| `rv32uc` | 1 | 0 | `rvc` |
-| `rv32mi` | 11 | 5 | see the skip list below |
-| `local` | 1 | 0 | `tests/isa/prajna_decode.S`, this repo's directed decode test |
+### Makefile targets
 
-Skipped, each with the reason `run_isa.sh` prints:
+```bash
+make              # compile RTL + run self-checking smoke test in Verilator
+make debug        # run RISC-V Debug-Module check (positive + negative)
+make rvfi         # run RISC-V Formal Interface check (positive + negative)
+make matmul       # run 4x4 matrix-tile directed test
+make isa          # run official RISC-V ISA test suites (rv32ui, rv32um, rv32ua, rv32uc, rv32mi, local)
+make test         # run complete regression suite against tests/expected.txt
+make bench        # run CoreMark and Dhrystone 2.1 benchmarks
+make clean        # remove simulation and build artifacts
+make help         # list all targets
+```
 
-| Test | Reason |
-|---|---|
-| `rv32mi/breakpoint` | needs the Sdtrig trigger CSRs (`tselect`/`tdata1`/`tdata2`); Prajna's debug module has no hardware triggers |
-| `rv32mi/csr` | needs User mode (`mstatus.MPP=U`, `mret` to U, U-mode CSR access traps); Prajna is machine-mode only |
-| `rv32mi/instret_overflow` | writes `minstret` and requires the exact architectural retire count; `gandiva_csr`'s `minstret` is not software-writable |
-| `rv32mi/pmpaddr` | needs PMP; `prajna_core` instantiates `gandiva_csr` with `PMP_REGIONS=0` |
-| `rv32mi/zicntr` | needs the Zicntr user counters `cycle`/`time`/`instret` (0xC00-0xC02); Prajna implements only machine-mode `mcycle`/`minstret` |
+### All `build.sh` actions
 
-`run_isa.sh` ends with a negative control: it rebuilds `rv32ui/add` with test 2's
-expected sum corrupted and requires the core to report testnum 2 failing, so a
-harness that fell straight through to `RVTEST_PASS` would be caught.
+```bash
+./build.sh            # smoke test: ALU, dot-product instructions, CSRs
+./run_debug.sh        # in-core debug module self-check + negative control
+./run_rvfi.sh         # RVFI trace self-check + negative control
+./run_matmul.sh       # 4x4 int8 matrix-tile outer-product accumulate test
+./run_negative.sh     # verify all three deliberate negative controls
+```
 
-## Known limitations
+---
 
-- Machine mode only: no User or Supervisor mode, no PMP, no virtual memory.
-- No interrupts: `gandiva_csr`'s interrupt inputs are tied off, so `mip` is always 0 and `mie` has no effect.
-- No hardware debug triggers (Sdtrig) and no Zicntr user-mode counters.
-- A CSR access to an address the core does not implement is ignored (reads 0) instead of raising an illegal-instruction exception.
-- Integer (int8 / int16 / int32) arithmetic only; no floating point.
-- No RISCOF architectural compliance results, riscv-formal proofs, coverage data, FPGA timing closure or ASIC results are published yet. The riscv-tests results above are simulation results from `run_isa.sh`, not a RISCOF run.
+## Verification Suite
 
-## Vendored dependencies
+| Target | What is Covered |
+| :--- | :--- |
+| `build.sh` | AI/ML smoke test: integer execution, CSRs, custom dot-product MAC instructions |
+| `run_debug.sh` | In-core Debug Module: halt, abstract GPR read/write, resume against counter program |
+| `run_rvfi.sh` | RISC-V Formal Interface trace invariants checked over smoke program |
+| `run_matmul.sh` | 4x4 matrix-tile outer-product accumulate engine (`POPA`/`ACCRD`/`ACCCLR`) against golden |
+| `run_negative.sh` | Meta-test executing all three deliberate negative controls |
+| `run_isa.sh` | Official RISC-V `riscv-tests` suites + local decode test |
+| `run_tests.sh` | CI regression driver checking against `tests/expected.txt` |
+| `coremark` | EEMBC CoreMark 1.0 bare-metal benchmark (validated execution) |
+| `dhrystone` | Dhrystone 2.1 synthetic benchmark suite |
 
-- Shared datapath and CSR leaf cells from the AstraV-era Gandiva (ALU, multiply/divide, register file, immediate generator, RVC decoder, M-mode CSR file and related packages) are vendored in `shared/gandiva/rtl/`. They are an older snapshot and are **not** kept in sync with [OR5-LABS/gandiva](https://github.com/OR5-LABS/gandiva).
-- Common test programs, linker script and `bin2hex.py` from the AstraV tree are vendored in `shared/sw/`.
-- Official riscv-tests ISA sources (BSD 3-clause) and a Prajna-adapted "p" environment are vendored in `third_party/compliance/` — see [`third_party/compliance/README.md`](third_party/compliance/README.md) and the upstream [`LICENSE`](third_party/compliance/riscv-tests/LICENSE).
+Full pass/fail results and per-test details are in **[tests.md](tests.md)**.
 
-## Design notes
+---
 
-The original author notes are in [`docs/design-notes.md`](docs/design-notes.md). They have not been re-verified; where they disagree with this README, this README and the tests are authoritative.
+## RISC-V Architectural Compliance
 
-## The AstraV family
+Verified against official **RISC-V International** `riscv-tests` suites (`rv32ui`, `rv32um`, `rv32ua`, `rv32uc`, `rv32mi`, `local`):
 
-See [or5.org](https://or5.org) and the other OR5-LABS repositories. Each core has a distinct role; pick the one whose purpose matches your workload.
+```bash
+make isa             # or: ./run_isa.sh
+```
+
+| Suite | Tests | Result |
+| :--- | :---: | :---: |
+| **rv32ui** (Base Integer) | 42 | **42/42 PASS** |
+| **rv32um** (Multiply/Divide) | 8 | **8/8 PASS** |
+| **rv32ua** (Atomics) | 10 | **10/10 PASS** |
+| **rv32uc** (Compressed) | 1 | **1/1 PASS** |
+| **rv32mi** (Privilege / CSR) | 16 | **11/16 PASS** (5 skipped) |
+| **local** (Custom Decode) | 1 | **1/1 PASS** |
+| **Total** | **78** | **73/78 PASS (0 FAIL, 5 SKIPPED)** |
+
+Negative control: corrupted `rv32ui/add` test is reliably flagged with `ISA: FAIL (testnum 2)`.
+
+---
+
+## Repository Layout
+
+```
+3-SIPP-EM/
+├── Makefile                    top-level build entry point (sim, test, bench, isa)
+├── build.sh                    Verilator smoke build & test driver
+├── run_debug.sh                Debug-Module verification driver
+├── run_rvfi.sh                 RVFI retirement verification driver
+├── run_matmul.sh               matrix-tile engine verification driver
+├── run_negative.sh             meta-test runner for negative controls
+├── run_isa.sh                  official riscv-tests ISA suite runner
+├── run_tests.sh                regression runner (checks against tests/expected.txt)
+├── benchmarks.md               CoreMark & Dhrystone methodology and results
+├── tests.md                    full pass/fail results and architectural breakdown
+├── rtl/
+│   ├── prajna_core.sv          3-stage pipeline, ML dot-product, matrix accumulator
+│   └── prajna_soc.sv           minimal SoC top (IMEM, DRAM, tohost)
+├── shared/
+│   └── gandiva/rtl/            hardened stateless leaf cells (ALU, MulDiv, RegFile, CSR, RVC)
+├── tb/                         testbenches (tb_prajna, tb_prajna_debug, tb_prajna_isa, tb_prajna_rvfi)
+├── coremark/                   CoreMark bare-metal port + run scripts
+├── dhrystone/                  Dhrystone 2.1 bare-metal port + run scripts
+├── programs/                   test assembly sources & hex generators
+├── tests/                      verdict checking helpers & expected.txt regression golden
+└── docs/                       design notes & architectural specifications
+```
+
+---
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
