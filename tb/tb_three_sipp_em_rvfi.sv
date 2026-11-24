@@ -4,7 +4,7 @@
 //
 // 3-SIPP-EM retires <=1 instr/cycle (in-order 3-stage), so a single RVFI channel
 // is exact. This TB references the core's RVFI port hierarchically
-// (dut.u_core.rvfi_*), exactly like tb_gandiva_rvfi does, and asserts the core
+// (dut.u_core.rvfi_*), exactly like tb_three_sipp_esr_rvfi does, and asserts the core
 // riscv-formal invariants over a real program run:
 //   (a) rvfi_order increments by exactly 1 on each rvfi_valid;
 //   (b) rvfi_rd_addr==0  =>  rvfi_rd_wdata==0;
@@ -51,7 +51,7 @@ module tb_three_sipp_em_rvfi;
   logic [15:0] chk_hw;
   wire  [31:0] chk_d32;
   wire         chk_isc, chk_ill;
-  gandiva_rvc u_chk_rvc (.instr16(chk_hw), .instr32(chk_d32),
+  three_sipp_esr_rvc u_chk_rvc (.instr16(chk_hw), .instr32(chk_d32),
                          .is_compressed(chk_isc), .decomp_illegal(chk_ill));
 
   logic [31:0] exp_insn;

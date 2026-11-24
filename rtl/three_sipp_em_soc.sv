@@ -2,7 +2,7 @@
 // three_sipp_em_soc.sv — "3-SIPP-EM" (wisdom / insight): the OR5 AI/ML class core.
 //
 // This top-level instantiates the DISTINCT three_sipp_em_core (a from-scratch 3-stage
-// RV32IM pipeline — it does NOT wrap gandiva_core) and provides plain memories
+// RV32IM pipeline — it does NOT wrap three_sipp_esr_core) and provides plain memories
 // plus a tohost latch. The ML specialty is NOT an MMIO peripheral: the fused
 // signed dot-product / MAC instructions (PDOT / PDOTA, custom-0 opcode 0x0B)
 // are decoded and executed inside three_sipp_em_core's own execute datapath.
@@ -10,10 +10,10 @@
 // Address map (family-consistent):
 //   IMEM @0 · tohost @0x2000_0000 · DRAM @0x8000_0000
 // ============================================================================
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module three_sipp_em_soc
-  import gandiva_pkg::*;
+  import three_sipp_esr_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 8192,
   parameter int unsigned DRAM_WORDS = 8192,

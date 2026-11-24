@@ -35,18 +35,18 @@ mkdir -p "$OUT" sim build/test-logs
 # suite/test -> the reason it cannot run on 3-SIPP-EM (reported as SKIP).
 declare -A SKIP=(
   [rv32mi/breakpoint]="needs the Sdtrig trigger CSRs (tselect/tdata1/tdata2); 3-SIPP-EM's debug module has no hardware triggers"
-  [rv32mi/pmpaddr]="needs PMP; three_sipp_em_core instantiates gandiva_csr with PMP_REGIONS=0 (no physical memory protection)"
+  [rv32mi/pmpaddr]="needs PMP; three_sipp_em_core instantiates three_sipp_esr_csr with PMP_REGIONS=0 (no physical memory protection)"
   [rv32mi/csr]="needs User mode (mstatus.MPP=U, mret to U, U-mode CSR access traps); 3-SIPP-EM is machine-mode only"
   [rv32mi/zicntr]="needs the Zicntr user counters cycle/time/instret (0xC00-0xC02); 3-SIPP-EM implements only the machine-mode mcycle/minstret"
-  [rv32mi/instret_overflow]="writes minstret and requires the exact architectural retire count; gandiva_csr's minstret is not software-writable"
+  [rv32mi/instret_overflow]="writes minstret and requires the exact architectural retire count; three_sipp_esr_csr's minstret is not software-writable"
 )
 
 echo "== Compiling tb_three_sipp_em_isa =="
 build_sim sim/tb_three_sipp_em_isa \
   $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_isa \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_csr.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_csr.sv" \
   rtl/three_sipp_em_core.sv tb/tb_three_sipp_em_isa.sv || exit 1
 
 # build_one <suite> <source.S> <out-basename> -> 0 on success

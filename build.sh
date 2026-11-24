@@ -17,12 +17,12 @@ python3 shared/sw/bin2hex.py programs/build/three_sipp_em_smoke.bin programs/bui
 
 echo "Building 3-SIPP-EM SoC (DISTINCT three_sipp_em_core RV32IM + in-pipeline dot-product MAC)..."
 # 3-SIPP-EM has its OWN pipeline (rtl/three_sipp_em_core.sv); it reuses ONLY the shared
-# stateless leaf cells (pkg/alu/muldiv/immgen/regfile) — not gandiva_core.
+# stateless leaf cells (pkg/alu/muldiv/immgen/regfile) — not three_sipp_esr_core.
 build_sim sim/tb_three_sipp_em \
   $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_csr.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_csr.sv" \
   rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
 echo "Running 3-SIPP-EM AI/ML smoke..."

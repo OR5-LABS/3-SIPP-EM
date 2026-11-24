@@ -16,9 +16,9 @@ mkdir -p sim build/test-logs
 echo "Building 3-SIPP-EM DEBUG testbench (-DRISCV_DEBUG)..."
 build_sim sim/tb_three_sipp_em_debug \
   $VERILATOR -DRISCV_DEBUG -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_debug \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_csr.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_csr.sv" \
   rtl/three_sipp_em_core.sv tb/tb_three_sipp_em_debug.sv
 
 NEGARG=""

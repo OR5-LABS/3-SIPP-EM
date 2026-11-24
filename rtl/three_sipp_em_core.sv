@@ -1,7 +1,7 @@
 // ============================================================================
 // three_sipp_em_core.sv — "3-SIPP-EM" (wisdom / insight): the OR5 AI/ML class core.
 //
-// DISTINCT microarchitecture (does NOT instantiate gandiva_core). 3-SIPP-EM is a
+// DISTINCT microarchitecture (does NOT instantiate three_sipp_esr_core). 3-SIPP-EM is a
 // compact 3-stage in-order RV32IM machine written from scratch for this core:
 //
 //     Stage 1  IF      : PC + instruction fetch (single-cycle IMEM).
@@ -64,20 +64,20 @@
 // genuine matrix-tile MAC with a persistent int32 accumulator file.
 //
 // MACHINE-MODE Zicsr + TRAPS: SYSTEM is a real decode, not a NOP. CSRRW/S/C
-// (and their immediate forms) read and write the shared gandiva_csr M-mode
+// (and their immediate forms) read and write the shared three_sipp_esr_csr M-mode
 // register file from the DE stage; illegal instruction, ECALL and EBREAK vector
 // to mtvec with mepc/mcause/mtval set, and MRET returns to mepc. This is what
 // lets the official riscv-tests "p" environment run on this core (run_isa.sh).
 //
-// Reuses ONLY the shared leaf cells: gandiva_pkg (types), gandiva_alu
-// (RV32I/ALU math), gandiva_muldiv (M-ext), gandiva_immgen (immediates),
-// gandiva_regfile (32x32 GPRs), gandiva_csr (M-mode CSR file + trap/MRET).
+// Reuses ONLY the shared leaf cells: three_sipp_esr_pkg (types), three_sipp_esr_alu
+// (RV32I/ALU math), three_sipp_esr_muldiv (M-ext), three_sipp_esr_immgen (immediates),
+// three_sipp_esr_regfile (32x32 GPRs), three_sipp_esr_csr (M-mode CSR file + trap/MRET).
 // Everything else here is original to 3-SIPP-EM.
 // ============================================================================
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module three_sipp_em_core
-  import gandiva_pkg::*;
+  import three_sipp_esr_pkg::*;
 #(
   // Reset vector. three_sipp_em_soc runs from IMEM at 0 (the default); the official
   // riscv-tests harness links its images at 0x8000_0000 and overrides this.
@@ -233,7 +233,7 @@ module three_sipp_em_core
   wire [15:0] fetch_half = pc[1] ? imem_rdata[31:16] : imem_rdata[15:0];
   wire [31:0] c_instr32;
   wire        c_is_comp, c_illegal;
-  gandiva_rvc u_rvc (.instr16(fetch_half), .instr32(c_instr32),
+  three_sipp_esr_rvc u_rvc (.instr16(fetch_half), .instr32(c_instr32),
                      .is_compressed(c_is_comp), .decomp_illegal(c_illegal));
 
   // a 32-bit instruction whose low half is at pc[1]==1 needs a 2nd fetch beat
@@ -279,7 +279,7 @@ module three_sipp_em_core
 
   // immediates (shared leaf cell)
   wire [XLEN-1:0] imm_i, imm_s, imm_b, imm_u, imm_j;
-  gandiva_immgen u_imm (
+  three_sipp_esr_immgen u_imm (
     .instr(de_instr), .imm_i(imm_i), .imm_s(imm_s),
     .imm_b(imm_b), .imm_u(imm_u), .imm_j(imm_j)
   );
@@ -291,7 +291,7 @@ module three_sipp_em_core
   logic            rf_we;
   logic [4:0]      rf_wa;
   logic [XLEN-1:0] rf_wd;
-  gandiva_regfile #(.WRITE_FIRST(1)) u_rf (
+  three_sipp_esr_regfile #(.WRITE_FIRST(1)) u_rf (
     .clk(clk), .ra1(rs1), .ra2(rs2), .rd1(rf_rd1), .rd2(rf_rd2),
     .we(rf_we), .wa(rf_wa), .wd(rf_wd)
   );
@@ -480,7 +480,7 @@ module three_sipp_em_core
         is_lui   ? 32'd0 : op_rs1;
   wire [XLEN-1:0] alu_b = alu_use_imm ? alu_b_imm : op_rs2;
   wire [XLEN-1:0] alu_y;
-  gandiva_alu u_alu (.op(alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
+  three_sipp_esr_alu u_alu (.op(alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
 
   // ==========================================================================
   // DE : EXECUTE — 3-SIPP-EM DOT-PRODUCT MAC tree (the specialty)
@@ -796,7 +796,7 @@ module three_sipp_em_core
   // ==========================================================================
   // DE : Zicsr + machine-mode trap unit
   // ==========================================================================
-  // The CSR file itself is the shared gandiva_csr leaf cell (same M-mode
+  // The CSR file itself is the shared three_sipp_esr_csr leaf cell (same M-mode
   // register set and trap/MRET semantics as the rest of the family). 3-SIPP-EM
   // drives it from DE, which is where this core executes: the CSR is read
   // combinationally (pre-write, as the spec requires) and written in the same
@@ -845,7 +845,7 @@ module three_sipp_em_core
   wire mret_commit   = de_commit_ok && is_mret;
 
   wire [XLEN-1:0] mtvec_val, mepc_val;
-  gandiva_csr #(
+  three_sipp_esr_csr #(
     // 3-SIPP-EM's true ISA: RV32 I + M + A (LR/SC/AMO.W) + C (RVC fetch) and the
     // custom-0 dot-product/matrix extension, advertised in the X bit.
     .MISA_VAL((32'b01 << 30) | (1 << 0) /*A*/ | (1 << 2) /*C*/ |
@@ -904,7 +904,7 @@ module three_sipp_em_core
     endcase
   end
   assign md_start = md_launch;
-  gandiva_muldiv u_md (
+  three_sipp_esr_muldiv u_md (
     .clk(clk), .rst(rst), .start(md_start), .op(md_op),
     .a(op_rs1), .b(op_rs2), .busy(md_busy), .done(md_done), .result(md_result)
   );
@@ -1144,7 +1144,7 @@ module three_sipp_em_core
   //   2) ABSTRACT GPR ACCESS : while halted, an Access-Register abstract command
   //               READS any GPR x1..x31 (from the shadow mirror, which tracks
   //               every architectural writeback) and WRITES any GPR (into both
-  //               the shadow mirror and the real gandiva_regfile via the RF
+  //               the shadow mirror and the real three_sipp_esr_regfile via the RF
   //               write port, muxed in below since no instruction is committing).
   //               dpc (regno 0x7b1) and dcsr (0x7b0) are also accessible.
   //   3) RESUME : resumereq (DMCONTROL bit30) restores dpc->PC and clears the

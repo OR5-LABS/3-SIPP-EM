@@ -20,13 +20,13 @@ mkdir -p sim programs/build build/test-logs
 python3 shared/sw/bin2hex.py programs/build/three_sipp_em_smoke.bin programs/build/three_sipp_em_smoke.hex
 
 echo "Building 3-SIPP-EM RVFI testbench (-DRISCV_FORMAL)..."
-# gandiva_rvc is pulled in for the core's RVC fetch AND for the TB's independent
+# three_sipp_esr_rvc is pulled in for the core's RVC fetch AND for the TB's independent
 # instruction-at-pc reconstruction (check d).
 build_sim sim/tb_three_sipp_em_rvfi \
   $VERILATOR -DRISCV_FORMAL -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_rvfi \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_csr.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_csr.sv" \
   rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em_rvfi.sv
 
 NEGARG=""
