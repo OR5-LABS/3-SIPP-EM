@@ -52,15 +52,11 @@ A fast, lightweight **RV32IMAC** 3-stage pipelined processor core in synthesizab
 
 ## Resource Utilization
 
-Synthesized and implemented targeting the **AMD Xilinx Artix-7 100T** (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
+Synthesized and implemented with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`).
 
-| Configuration | Slice LUTs | Registers (FF) | DSP48E1 | BRAM (36Kb) | Target Platform |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **3-SIPP-EM Core (RV32IMAC + Zicsr + ML)** | ~5,600 | ~2,100 | 12 | 0 | — |
-| **Evaluation SoC (Core + Memories + Debug)** | ~6,500 | ~2,300 | 12 | 4 | Digilent Arty A7 |
-
----
-
+| Component / Target | Slice LUTs | Logic LUTs | Memory LUTs | Registers (FF) | DSP48E1 | Block RAM | LUT Utilization |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **3-SIPP-EM Core (OOC)** | **6,574** | 6,526 | 48 | **2,751** | **14** | **0** | **10.4%** |
 ## Benchmark Metrics
 
 Measured in cycle-accurate Verilator simulation compiled with `riscv-none-elf-gcc -O2 -march=rv32imac_zicsr -mabi=ilp32`.
