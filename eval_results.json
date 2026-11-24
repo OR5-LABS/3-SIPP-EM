@@ -1,0 +1,110 @@
+{
+  "core": "3-SIPP-EM",
+  "description": "3-stage in-order RV32IMAC Edge AI processor core with in-pipeline dot-product MAC",
+  "verification_status": "PASS",
+  "regression": {
+    "all_passed": true,
+    "total_targets": 6,
+    "passed_targets": 6,
+    "targets": [
+      {
+        "target": "build.sh",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "run_debug.sh",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "run_isa.sh",
+        "exit_code": 0,
+        "pass_lines": 73,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "run_matmul.sh",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "run_negative.sh",
+        "exit_code": 0,
+        "pass_lines": 1,
+        "fail_lines": 3,
+        "verdict": "PASS",
+        "note": "Includes 3 negative-control defect injection tests (all 3 detected)"
+      },
+      {
+        "target": "run_rvfi.sh",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      }
+    ]
+  },
+  "coremark": {
+    "iterations": 10,
+    "total_ticks": 4630805,
+    "tohost_cycle": 4672480,
+    "cycles_per_iteration": 463080,
+    "coremark_per_mhz": 2.15,
+    "retired_instructions": 3177250,
+    "cpi": 1.47061,
+    "crc_valid": true,
+    "seedcrc": "0xe9f5",
+    "final_crc": "0xfcaf",
+    "status": "PASS"
+  },
+  "dhrystone": {
+    "runs": 1000,
+    "total_cycles": 753216,
+    "dhrystones_per_sec": 69058,
+    "dmips": 39.304,
+    "dmips_per_mhz": 0.785,
+    "retired_instructions": 492527,
+    "cpi": 1.52929,
+    "status": "PASS"
+  },
+  "isa": {
+    "suite": "official riscv-tests (rv32ui, rv32um, rv32ua, rv32uc, rv32mi, local)",
+    "total_tests": 78,
+    "executed": 73,
+    "passed": 73,
+    "failed": 0,
+    "skipped_count": 5,
+    "negative_control": "PASS (corrupted rv32ui/add test 2 correctly caught with testnum 2)",
+    "skipped_tests": [
+      {
+        "test": "rv32mi/breakpoint",
+        "reason": "needs the Sdtrig trigger CSRs (tselect/tdata1/tdata2); 3-SIPP-EM's debug module has no hardware triggers"
+      },
+      {
+        "test": "rv32mi/csr",
+        "reason": "needs User mode (mstatus.MPP=U, mret to U, U-mode CSR access traps); 3-SIPP-EM is machine-mode only"
+      },
+      {
+        "test": "rv32mi/instret_overflow",
+        "reason": "writes minstret and requires the exact architectural retire count; three_sipp_esr_csr's minstret is not software-writable"
+      },
+      {
+        "test": "rv32mi/pmpaddr",
+        "reason": "needs PMP; three_sipp_em_core instantiates three_sipp_esr_csr with PMP_REGIONS=0 (no physical memory protection)"
+      },
+      {
+        "test": "rv32mi/zicntr",
+        "reason": "needs the Zicntr user counters cycle/time/instret (0xC00-0xC02); 3-SIPP-EM implements only the machine-mode mcycle/minstret"
+      }
+    ],
+    "status": "PASS"
+  }
+}

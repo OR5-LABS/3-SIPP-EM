@@ -23,7 +23,7 @@ echo "Building 3-SIPP-EM RVFI testbench (-DRISCV_FORMAL)..."
 # three_sipp_esr_rvc is pulled in for the core's RVC fetch AND for the TB's independent
 # instruction-at-pc reconstruction (check d).
 build_sim sim/tb_three_sipp_em_rvfi \
-  $VERILATOR -DRISCV_FORMAL -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_rvfi \
+  $VERILATOR -DRISCV_FORMAL -I"$G" -Irtl --top tb_three_sipp_em_rvfi --Mdir sim/v_tb_three_sipp_em_rvfi -o ../tb_three_sipp_em_rvfi \
   "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
   "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
   "$G/three_sipp_esr_csr.sv" \
