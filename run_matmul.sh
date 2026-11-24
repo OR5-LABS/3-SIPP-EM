@@ -24,12 +24,12 @@ if [ "${1:-}" = "neg" ]; then NEGDEF="-DNEG"; echo "NEGATIVE CONTROL (element 5 
 python3 shared/sw/bin2hex.py programs/build/three_sipp_em_matmul.bin programs/build/three_sipp_em_matmul.hex
 
 echo "Building 3-SIPP-EM SoC (matrix-tile engine test)..."
-# gandiva_rvc is required by three_sipp_em_core's RVC fetch path.
+# three_sipp_esr_rvc is required by three_sipp_em_core's RVC fetch path.
 build_sim sim/tb_three_sipp_em_matmul \
   $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_matmul \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_immgen.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_csr.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_csr.sv" \
   rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
 echo "Running 3-SIPP-EM matrix-tile directed test..."

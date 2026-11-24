@@ -19,7 +19,7 @@
 //   no tohost write in MAXCYC   -> ISA: TIMEOUT
 // ============================================================================
 `timescale 1ns/1ps
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module tb_three_sipp_em_isa;
   localparam int unsigned RAM_WORDS = 16384;                 // 64 KB

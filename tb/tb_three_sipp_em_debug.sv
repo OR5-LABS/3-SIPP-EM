@@ -5,7 +5,7 @@
 // and reads back dbg_rdata — same DATA0/DMCONTROL/DMSTATUS/COMMAND register map
 // and Access-Register abstract-command encoding as the three_sipp_esr/mist_es DMs.
 //
-// Sequence (mirrors tb_gandiva_debug.sv in intent):
+// Sequence (mirrors tb_three_sipp_esr_debug.sv in intent):
 //   1. dmactive + haltreq  -> hart halts (dmstatus.allhalted)
 //   2. abstract READ  GPR x1 (the running counter) -> nonzero, progressing
 //   3. read dpc -> sane (inside the small program)

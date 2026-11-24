@@ -36,10 +36,10 @@ Run with `make isa` or `./run_isa.sh`. Uses official upstream `riscv-tests` sour
 | Test | Architectural Reason |
 | :--- | :--- |
 | `rv32mi/breakpoint` | Requires Sdtrig trigger CSRs; 3-SIPP-EM debug module implements no hardware triggers |
-| `rv32mi/pmpaddr` | Requires PMP; 3-SIPP-EM instantiates `gandiva_csr` with `PMP_REGIONS=0` |
+| `rv32mi/pmpaddr` | Requires PMP; 3-SIPP-EM instantiates `three_sipp_esr_csr` with `PMP_REGIONS=0` |
 | `rv32mi/csr` | Requires User-mode traps and delegation; 3-SIPP-EM is machine-mode only |
 | `rv32mi/zicntr` | Requires user-mode counters `cycle`/`time`/`instret`; 3-SIPP-EM implements machine-mode `mcycle`/`minstret` |
-| `rv32mi/instret_overflow` | Requires software-writable `minstret`; `gandiva_csr`'s `minstret` is read-only |
+| `rv32mi/instret_overflow` | Requires software-writable `minstret`; `three_sipp_esr_csr`'s `minstret` is read-only |
 
 ### Negative Control Verification
 
