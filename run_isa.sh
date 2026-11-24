@@ -43,7 +43,7 @@ declare -A SKIP=(
 
 echo "== Compiling tb_three_sipp_em_isa =="
 build_sim sim/tb_three_sipp_em_isa \
-  $VERILATOR -I"$G" -Irtl --Mdir sim -o tb_three_sipp_em_isa \
+  $VERILATOR -I"$G" -Irtl --top tb_three_sipp_em_isa --Mdir sim/v_tb_three_sipp_em_isa -o ../tb_three_sipp_em_isa \
   "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
   "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
   "$G/three_sipp_esr_csr.sv" \
