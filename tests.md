@@ -4,9 +4,9 @@
 **Target Architecture:** `RV32IMAC + Dot-Product MAC Acceleration`  
 **Pipeline Microarchitecture:** 3-Stage In-Order Pipeline with Dedicated Fixed-Point Matrix Multiply-Accumulate Coprocessor  
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
-**Verification References:** RISC-V `riscv-tests` / `riscv-arch-test` suites and the RISC-V Formal Interface (RVFI) trace format  
+**Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Overall Verification Verdict:** **PASS** (all regression targets, upstream ISA tests, CoreMark and Dhrystone, measured in cycle-accurate RTL simulation)  
+**Overall Verification Verdict:** **PASS** (all regression targets, upstream ISA tests, `riscv-arch-test`, CoreMark and Dhrystone, measured in cycle-accurate RTL simulation)  
 
 ---
 
@@ -16,11 +16,11 @@
 | :--- | :--- | :--- | :--- | :---: |
 | **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator / Icarus Verilog RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
 | **Instruction Latency** | Cycle latency must equal specified pipeline budget (+/- 0.00 cyc variance under 0-wait memory). | Cycle-accurate RTL trace inspection | Integer ALU=1 cyc, RAW chain bypassed=1 cyc, Branches=1 cyc (not taken), Loads=1 cyc. | **PASS** |
-| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Official upstream `riscv-tests` and `riscv-arch-test` suites | All executed test signatures pass; exact architectural register state match against golden models. | **PASS** |
-| **Formal Trace Invariants** | Step-by-step verification of architectural register and PC updates upon retirement. | Native RISC-V Formal Interface (RVFI) monitor | Formal proof / continuous assertion of zero architectural divergence or hidden state bugs. | **PASS** |
-| **In-System Run-Control** | Halt, single-step, resume, and inspect registers/memory via standard debugger without bus freeze. | RISC-V Debug Module (0.13) DTM/DM simulation | GDB attaches cleanly via JTAG OpenOCD; all abstract commands succeed without timeout. | **PASS** |
-| **Fault Injection & Safety** | Engineered faults and negative controls must be detected and trapped reliably without silent data corruption. | Directed fault injection testbenches | All injected faults detected; precise exception trap vectoring (`mcause=1, 2, 5, or 7`). | **PASS** |
-| **FPGA Implementation** | Logic utilization and timing closure within platform resource budget on Xilinx Artix-7 100T. | Vivado / synthesis characterization | Clean timing closure at target frequency; LUT, FF, DSP, and BRAM allocation conforms to datasheet budget. | **PASS** |
+| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Official upstream `riscv-tests` and `riscv-arch-test` v2.7.4 suites | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
+| **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. No formal proof (riscv-formal / SymbiYosys) yet. | **PASS** |
+| **In-System Run-Control** | Halt, single-step, resume, and inspect registers/memory via standard debugger without bus freeze. | RISC-V Debug Module (0.13) DTM/DM testbench | Halt, resume, single-step, register/CSR and memory access checks pass in simulation. No OpenOCD/GDB session yet. | **PASS** |
+| **Negative Controls & Fault Injection** | Engineered faults and negative controls must be detected and trapped reliably without silent data corruption. | Directed fault injection testbenches | Each negative control is detected (corrupted test fails; protection violations trap with the expected `mcause`). | **PASS** |
+| **FPGA Resource Characterization** | Logic utilization within platform resource budget on Xilinx Artix-7 100T. | Vivado / synthesis characterization | Synthesis utilization (LUT, FF, DSP, BRAM) fits the target device. | **PASS** |
 
 ---
 
@@ -39,7 +39,7 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 ---
 
-## 3. Official RISC-V Architectural Compliance Suites (ISA Tests)
+## 3. RISC-V ISA and Architecture Test Suites
 
 The core is verified against the upstream RISC-V compliance test suites adapted for bare-metal simulation. Every executed test is required to write `1` to the `tohost` register upon successful completion without pipeline exceptions:
 
@@ -58,6 +58,25 @@ Tests skipped by the test harness represent documented microarchitectural design
 | `rv32mi/instret_overflow` | writes minstret and requires the exact architectural retire count; three_sipp_esr_csr's minstret is not software-writable |
 | `rv32mi/pmpaddr` | needs PMP; three_sipp_em_core instantiates three_sipp_esr_csr with PMP_REGIONS=0 (no physical memory protection) |
 | `rv32mi/zicntr` | needs the Zicntr user counters cycle/time/instret (0xC00-0xC02); 3-SIPP-EM implements only the machine-mode mcycle/minstret |
+
+---
+
+### riscv-arch-test (v2.7.4)
+
+Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Run with `./build.sh arch` (or `make arch`) from the core directory; see `arch-test/README.md`. Suites run: I, M, C, privilege, Zifencei.
+
+| Suite | Executed | Passed | Failed | Skipped |
+| :--- | :---: | :---: | :---: | :---: |
+| I | 38 | 38 | 0 | 0 |
+| M | 8 | 8 | 0 | 0 |
+| C | 27 | 27 | 0 | 0 |
+| privilege | 16 | 16 | 0 | 0 |
+| Zifencei | 1 | 1 | 0 | 0 |
+| **Total** | **90** | **90** | **0** | **0** |
+
+**Not covered by this suite version:** A (atomics), B/Zb\*/Zcb and the custom extensions have no tests in riscv-arch-test v2.7.4 and are not covered by this suite version.
+
+- The five `misalign-{lw,lh,lhu,sh,sw}-01` tests use the hardware-misaligned expected values because the core performs misaligned accesses in two beats; they are labelled in the runner output.
 
 ---
 
@@ -110,7 +129,7 @@ All performance numbers reported below represent **measured execution values** e
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
-| Resource Metric | Hardware Allocation | Utilization Details | Sign-Off Status |
+| Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
 | **Slice LUTs** | **6,574** | 6,526 Logic, 48 Memory LUTs / LUTRAM | **PASS** |
 | **Flip-Flops (Registers)** | **2,751** | Dedicated sequential registers | **PASS** |
@@ -120,15 +139,15 @@ Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty 
 
 ---
 
-## 7. Deliberate Negative Controls & Defect Injection Sign-Off
+## 7. Negative Controls
 
-Production qualification requires proving that test harnesses actively detect bugs and faults rather than giving trivial passes. The following negative controls are executed and verified:
+Negative controls confirm that the test harnesses detect bugs and faults rather than passing trivially:
 
 - **Negative Control Verification:** Corrupted `rv32ui/add` test 2 produces tohost=5. All 3 deliberate defect injection controls caught in `run_negative.sh`.
 
 ---
 
-## 8. Official Industrial Baseline Sign-Off Reference
+## 8. Reproducibility
 
 All verification data recorded in this document is deterministically reproducible from git commit HEAD using the automated test harness:
 

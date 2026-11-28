@@ -5,7 +5,7 @@
 SHELL := /usr/bin/env bash
 PYTHON ?= python3
 
-.PHONY: all sim debug rvfi matmul isa test bench clean help
+.PHONY: formal all sim debug rvfi matmul isa arch test bench clean help
 
 all: sim
 
@@ -24,6 +24,9 @@ matmul:
 isa:
 	./run_isa.sh
 
+arch:
+	$(MAKE) -C arch-test test
+
 test:
 	./run_tests.sh
 
@@ -32,7 +35,7 @@ bench:
 	cd dhrystone && ./run_dhrystone.sh
 
 clean:
-	rm -rf sim build/test-logs build/isa programs/build \
+	rm -rf arch-test/build sim build/test-logs build/isa programs/build \
 	       coremark/src/*.elf coremark/src/*.bin coremark/src/*.hex coremark/src/*.log \
 	       dhrystone/src/*.elf dhrystone/src/*.bin dhrystone/src/*.hex dhrystone/src/*.log
 
@@ -44,6 +47,10 @@ help:
 	@echo "  make rvfi       - Run RISC-V Formal Interface check (positive + negative)"
 	@echo "  make matmul     - Run 4x4 matrix-tile directed test"
 	@echo "  make isa        - Run official RISC-V ISA test suites (rv32ui, rv32um, rv32ua, rv32uc, rv32mi, local)"
+	@echo "  make arch       - Run the official RISC-V Architecture Test suite (riscv-arch-test 2.7.4)"
 	@echo "  make test       - Run regression test runner against tests/expected.txt"
 	@echo "  make bench      - Run CoreMark and Dhrystone 2.1 benchmarks"
 	@echo "  make clean      - Remove build and simulation artifacts"
+
+formal:
+	./formal/run_formal.sh

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Build & run the 3-SIPP-EM AI/ML (RV32IM + three_sipp_em_mac) smoke under Verilator.
+#   ./build.sh [sim|arch|arch-sim]
+#     arch-sim  build the architectural-test simulator only
+#     arch      build it and run the official RISC-V Architecture Test suite
 set -euo pipefail
 cd "$(dirname "$0")"
 . tests/verdict.sh
@@ -7,6 +10,24 @@ cd "$(dirname "$0")"
 TCP=$(find_gcc)
 GCC="$TCP-gcc"; OBJCOPY="$TCP-objcopy"
 G=shared/three_sipp_esr/rtl
+ACTION="${1:-sim}"
+
+if [[ "$ACTION" == "arch-sim" || "$ACTION" == "arch" ]]; then
+  mkdir -p sim build/test-logs
+  echo "Building 3-SIPP-EM architectural-test simulator (Verilator)..."
+  build_sim sim/tb_three_sipp_em_arch \
+    $VERILATOR -I"$G" -Irtl --top tb_three_sipp_em_arch --Mdir sim/v_tb_three_sipp_em_arch -o ../tb_three_sipp_em_arch \
+    "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+    "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+    "$G/three_sipp_esr_csr.sv" \
+    rtl/three_sipp_em_core.sv tb/tb_three_sipp_em_arch.sv
+  if [[ "$ACTION" == "arch" ]]; then
+    echo "Running RISC-V Architectural Compliance Test suite..."
+    exec python3 arch-test/run_arch_test.py
+  fi
+  exit 0
+fi
+
 mkdir -p sim programs/build build/test-logs
 
 # compile the smoke (.text.init at IMEM 0 via the shared link.ld)
