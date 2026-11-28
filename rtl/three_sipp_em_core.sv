@@ -213,6 +213,9 @@ module three_sipp_em_core
 
   // Overall front-end stall: DE cannot advance this cycle.
   logic            de_stall;
+`ifdef FORMAL_SLANG
+  logic            de_stall_nonmem;   // declared early: yosys-slang rejects use-before-declaration
+`endif
 
   // ==========================================================================
   // IF : RV32C fetch — 16-bit decompression + word-straddle fetch buffer.
@@ -836,8 +839,8 @@ module three_sipp_em_core
                                             4'd3;    // breakpoint
   // mtval: the faulting instruction word for a 32-bit illegal encoding; 0 for
   // an illegal compressed one (permitted, and the placeholder is not the real
-  // encoding); the PC for ECALL/EBREAK.
-  wire [XLEN-1:0] exc_tval  = de_ill_c ? 32'd0    :
+  // encoding); 0 for ECALL; the PC for EBREAK.
+  wire [XLEN-1:0] exc_tval  = (de_ill_c || (is_ecall && !illegal)) ? 32'd0 :
                               illegal  ? de_instr : de_pc;
   // an instruction that commits normally (no trap) — CSR writes and MRET
   wire de_commit_ok  = de_valid && !de_stall && !de_exc;
@@ -912,9 +915,15 @@ module three_sipp_em_core
   // Non-memory stall sources (muldiv interlock). Used to gate the memory access
   // enable so we do not issue a load/store while the front end is frozen by an
   // unrelated multi-cycle op.
+`ifdef FORMAL_SLANG
+  assign de_stall_nonmem = (is_mext && !md_inflight) ? 1'b1
+                         : md_inflight               ? !md_done
+                         : load_use_stall;
+`else
   wire de_stall_nonmem = (is_mext && !md_inflight) ? 1'b1
                        : md_inflight               ? !md_done
                        : load_use_stall;
+`endif
 
   // DE stalls on a non-memory interlock OR on the 1st beat of a misaligned
   // 2-beat data access OR on the read beat of an AMO<op> RMW (the write beat is
