@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tests/verdict.sh — shared build/verdict helpers for the 3-SIPP-EM test scripts.
 # Sourced (not executed) by build.sh, run_debug.sh, run_matmul.sh, run_rvfi.sh
-# and run_isa.sh.
+# and run_rvfi.sh.
 
 # Standard toolchain paths
 if [[ -d "/opt/riscv/bin" && ":$PATH:" != *":/opt/riscv/bin:"* ]]; then
