@@ -1,8 +1,8 @@
 # Verification & Test Report — 3-SIPP-EM
 
 **Core Identity:** 3-SIPP-EM — Edge AI & Dot-Product Accelerated RV32IMAC Processor Core  
-**Target Architecture:** `RV32IMAC + Dot-Product MAC Acceleration`  
-**Pipeline Microarchitecture:** 3-Stage In-Order Pipeline with Dedicated Fixed-Point Matrix Multiply-Accumulate Coprocessor  
+**Target Architecture:** `RV32IMAC + Zicsr` (Machine-mode only) + custom-0 int8/int16 dot-product and 4x4 matrix-tile ML instructions  
+**Pipeline Microarchitecture:** 3-Stage (IF, DE, WB) Single-Issue In-Order Pipeline; decode, execute (ALU / dot-product MAC tree / branch resolve / AGU) share the DE stage, with the matrix-tile accumulator inside the execute datapath (no separate coprocessor)  
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests` and `riscv-arch-test` v2.7.4 results (numbers only) and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
@@ -116,22 +116,22 @@ Per-iteration detail: CoreMark 463,080 cycles/iteration (215 iterations/s at 100
 
 | Instruction / Hazard Category | Architectural Latency Budget | Observed Execution Latency | Bypass / Resolution Mechanism | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Integer ALU & Shifts** | `1.00 cyc` (0.50 cyc dual-issue if superscalar) | `1.00 cyc` | Single-cycle execution datapath | **PASS** |
-| **RAW Dependent ALU Chain** | `1.00 cyc (Bypassed)` | `1.00 cyc` | Full WB->EX / MEM->EX operand forwarding | **PASS** |
+| **Integer ALU & Shifts** | `1.00 cyc` | `1.00 cyc` | Single-cycle execution datapath | **PASS** |
+| **RAW Dependent ALU Chain** | `1.00 cyc (Bypassed)` | `1.00 cyc` | WB->DE operand forwarding (wb_val forwarded to rs1/rs2 in DE) | **PASS** |
 | **Upper Immediate (LUI, AUIPC)** | `1.00 cyc` | `1.00 cyc` | Single-cycle decode/execute datapath | **PASS** |
 | **Conditional Branch (Fall-Through)** | `1.00 cyc` | `1.00 cyc` | Zero-bubble fall-through execution | **PASS** |
-| **Conditional Branch (Taken)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Pipeline squash and branch target redirection | **PASS** |
-| **Unconditional Jump (JAL, JALR)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Direct target address calculation | **PASS** |
+| **Conditional Branch (Taken)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Resolved in DE; redirect (de_redirect) squashes the fetched instruction | **PASS** |
+| **Unconditional Jump (JAL, JALR)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Target computed in DE; redirect on resolve | **PASS** |
 | **Load Throughput (0-wait SRAM)** | `1.00 cyc` | `1.00 cyc` | Synchronous single-cycle memory interface | **PASS** |
-| **Load-Use Data Hazard** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Hardware interlock stall / forwarding bypass | **PASS** |
-| **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Buffered non-blocking write interface | **PASS** |
-| **CSR Read / Write Access** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Direct CSR register file bypass | **PASS** |
-| **Hardware Multiplier** | `1.00 - 3.00 cyc (DSP backed)` | `1.00 - 3.00 cyc` | Dedicated hardware DSP multiplier | **PASS** |
-| **Hardware Divider / Remainder** | `32 - 64 cyc` | `32 - 64 cyc` | Radix-2 iterative division unit | **PASS** |
+| **Load-Use Data Hazard** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Load data forwarded from WB (load_use_stall is tied to 0 in the RTL); multi-beat misaligned and AMO accesses stall the front end | **PASS** |
+| **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Direct store to the data memory port (no store buffer); misaligned stores take two beats | **PASS** |
+| **CSR Read / Write Access** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Machine-mode CSR file (shared three_sipp_esr_csr) accessed from DE | **PASS** |
+| **Hardware Multiplier** | `1.00 - 3.00 cyc (DSP backed)` | `1.00 - 3.00 cyc` | Multi-cycle MUL unit (three_sipp_esr_muldiv, latched 64-bit product); front end stalls while busy | **PASS** |
+| **Hardware Divider / Remainder** | `32 - 64 cyc` | `32 - 64 cyc` | Iterative shift-subtract division unit (32 steps plus sign fixup); front end stalls while busy | **PASS** |
 
 ### Microarchitectural Disclosures & Pipeline Hazards
 
-- **Pipeline Forwarding & Hazards:** Single-cycle MAC pipeline forwarding; multi-cycle matrix accumulation stall control.
+- **Pipeline Forwarding & Hazards:** Single WB->DE forwarding path; no load-use stall (load_use_stall tied to 0). The dot-product (PDOT/PDOTA/PDOT16/PDOT16A) and matrix-tile (POPA/ACCRD/ACCCLR) ops execute in the DE stage. The front end stalls for M-extension mul/div, misaligned two-beat accesses and AMO read-modify-write.
 
 ---
 
