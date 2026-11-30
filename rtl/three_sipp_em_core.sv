@@ -67,7 +67,7 @@
 // (and their immediate forms) read and write the shared three_sipp_esr_csr M-mode
 // register file from the DE stage; illegal instruction, ECALL and EBREAK vector
 // to mtvec with mepc/mcause/mtval set, and MRET returns to mepc. This is what
-// lets the official riscv-tests "p" environment run on this core (run_isa.sh).
+// lets the official riscv-tests "p" environment run on this core.
 //
 // Reuses ONLY the shared leaf cells: three_sipp_esr_pkg (types), three_sipp_esr_alu
 // (RV32I/ALU math), three_sipp_esr_muldiv (M-ext), three_sipp_esr_immgen (immediates),

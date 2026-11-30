@@ -12,7 +12,7 @@
 
 </div>
 
-A fast, lightweight **RV32IMAC** 3-stage pipelined processor core written in SystemVerilog. Engineered for edge AI and quantized neural network inference, 3-SIPP-EM integrates fused int8/int16 dot-product hardware and a 4×4 int32 matrix-tile accumulator directly into its integer execution datapath.
+A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineered for edge AI and quantized neural network inference, 3-SIPP-EM integrates fused int8/int16 dot-product hardware and a 4×4 int32 matrix-tile accumulator directly into its integer execution datapath.
 
 ---
 
@@ -53,14 +53,14 @@ Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-
 
 ## Benchmark Metrics
 
-Measured on FPGA **Arty A7-100T**.
+Measured on FPGA  **Arty A7-100T**.
 
 | Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
 | :--- | :--- |
 | **CoreMark 1.0** (10 iterations) | **2.15 CoreMark/MHz** (463,080 cycles/iter, CRC Validated) |
 | **Dhrystone 2.1** (1,000 runs) | **0.785 DMIPS/MHz** (69,058 Dhrystones/sec, 39.30 DMIPS) |
 
-Detailed results, compiler flags, and methodology: **[benchmarks.md](benchmarks.md)**
+Detailed results: **[tests.md](tests.md)**
 
 ---
 
@@ -123,7 +123,6 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 ├── run_negative.sh             meta-test runner for negative controls
 ├── run_tests.sh                regression runner (checks against tests/expected.txt)
 ├── tests.md                    comprehensive verification & test report
-├── benchmarks.md               detailed performance benchmarks (CoreMark, Dhrystone)
 ├── rtl/
 │   ├── three_sipp_em_core.sv   3-stage pipeline, ML dot-product, matrix accumulator
 │   └── three_sipp_em_soc.sv    minimal SoC wrapper (IMEM, DRAM, tohost)

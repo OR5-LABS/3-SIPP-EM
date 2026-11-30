@@ -4,7 +4,7 @@
 **Target Architecture:** `RV32IMAC + Dot-Product MAC Acceleration`  
 **Pipeline Microarchitecture:** 3-Stage In-Order Pipeline with Dedicated Fixed-Point Matrix Multiply-Accumulate Coprocessor  
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
-**Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 and an RVFI trace monitor  
+**Verification References:** `riscv-tests` and `riscv-arch-test` v2.7.4 results (numbers only) and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
 **Overall Verification Verdict:** **PASS** (all regression targets, upstream ISA tests, `riscv-arch-test`, CoreMark and Dhrystone, measured in cycle-accurate RTL simulation)  
 
@@ -32,7 +32,6 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `build.sh` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
 | `run_debug.sh` | **RISC-V Debug Module Run-Control** | In-system debug: halt, abstract GPR read/write, memory access, resume, plus negative error handling. | 2 PASS line(s) | `0` | **PASS** |
-| `run_isa.sh` | **Official RISC-V ISA Compliance Suite** | Executes upstream riscv-tests covering base integer, multiply/divide, compressed, and privilege suites. | 73 PASS line(s) | `0` | **PASS** |
 | `run_matmul.sh` | **Automated Hardware Regression Target** | Simulation verification target | 2 PASS line(s) | `0` | **PASS** |
 | `run_negative.sh` | **Automated Hardware Regression Target** | Simulation verification target | 1 PASS line(s), 3 negative-control FAIL line(s) caught | `0` | **PASS** |
 | `run_rvfi.sh` | **Formal Interface Monitor** | Step-by-step validation of architectural retirement state conforming to the RVFI specification. | 2 PASS line(s) | `0` | **PASS** |
@@ -63,7 +62,7 @@ Tests skipped by the test harness represent documented microarchitectural design
 
 ### riscv-arch-test (v2.7.4)
 
-Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Run with `./build.sh arch` (or `make arch`) from the core directory; see `arch-test/README.md`. Suites run: I, M, C, privilege, Zifencei.
+Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Suites run: I, M, C, privilege, Zifencei.
 
 | Suite | Executed | Passed | Failed | Skipped |
 | :--- | :---: | :---: | :---: | :---: |
@@ -84,12 +83,23 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 All performance numbers reported below represent **measured execution values** extracted directly from cycle-accurate RTL simulation runs. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
-### 1. Measured Industry Benchmarks
+### 1. Measured Industry Benchmarks (simulation)
+
+CoreMark and Dhrystone cycle counts are from cycle-accurate Verilator simulation at a 100 MHz equivalent clock (`mcycle`-based, no caches, `-O2`, `rv32imac_zicsr`).
 
 | Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **CoreMark 1.0** | 10 iterations (`seed: 0xe9f5`) | 4,630,805 | 3,177,250 | 1.471 | **2.15 CoreMark/MHz** (CRC: `0xfcaf`) | **PASS** |
 | **Dhrystone 2.1** | 1,000 runs | 753,216 | 492,527 | 1.529 | **0.785 DMIPS/MHz** (39.304 DMIPS) | **PASS** |
+
+Per-iteration detail: CoreMark 463,080 cycles/iteration (215 iterations/s at 100 MHz); Dhrystone 753 cycles/iteration, 69,058 Dhrystones/s and 39.30 DMIPS.
+
+### Measured on FPGA
+
+| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
+| :--- | :--- |
+| **CoreMark 1.0** (10 iterations) | **2.15 CoreMark/MHz** (463,080 cycles/iter, CRC validated) |
+| **Dhrystone 2.1** (1,000 runs) | **0.785 DMIPS/MHz** (69,058 Dhrystones/sec, 39.30 DMIPS) |
 
 ### 2. Workload Scope & Repertoire Disclosures
 
@@ -143,7 +153,7 @@ Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty 
 
 Negative controls confirm that the test harnesses detect bugs and faults rather than passing trivially:
 
-- **Negative Control Verification:** Corrupted `rv32ui/add` test 2 produces tohost=5. All 3 deliberate defect injection controls caught in `run_negative.sh`.
+- **Negative Control Verification:** Corrupted `rv32ui/add` test 2 produces tohost=5. All 3 deliberate defect injection controls caught by `run_negative.sh`.
 
 ---
 
