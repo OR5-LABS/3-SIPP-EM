@@ -90,7 +90,10 @@ Measured on a Digilent Arty A7-100T at 32 MHz.
 | **CoreMark 1.0** (1408 iterations) | **2.797 CoreMark/MHz** | 89.5 CoreMark |
 | **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
 
-Toolchain: GCC 14.2.0.
+Toolchain: GCC 14.2.0. Compiler flags:
+
+- CoreMark: `-march=rv32imac_zicsr -mabi=ilp32 -O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+- Dhrystone 2.1: `-march=rv32im_zicsr -mabi=ilp32 -O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
 
 Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](fpga/arty_bench/).
 
