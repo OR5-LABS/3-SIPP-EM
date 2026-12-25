@@ -248,6 +248,26 @@ module three_sipp_em_core
   // PC increment: 2 for a compressed instr, 4 otherwise.
   wire [XLEN-1:0] fetch_incr = c_is_comp ? 32'd2 : 32'd4;
 
+  // ---- fetch prediction (FETCH_PREDICT=0 to disable) -------------------------
+  // JAL is followed from fetch; returns (jalr x0, 0(x1|x5)) come from a 4-entry
+  // stack and are verified in execute. The stack updates only for instructions
+  // handed to execute, so flushed fetches never touch it.
+  localparam bit FETCH_PREDICT = 1'b1;
+  logic [XLEN-1:0] ras [0:3];
+  logic [1:0]      ras_sp;
+  logic            x_pred;                       // execute instr already steered fetch
+  logic [XLEN-1:0] x_pred_target;
+  wire             f_jal  = fetched_instr[6:0] == 7'b1101111;
+  wire             f_call = (f_jal || fetched_instr[6:0] == 7'b1100111) &&
+                            (fetched_instr[11:7] == 5'd1 || fetched_instr[11:7] == 5'd5);
+  wire             f_ret  = fetched_instr[6:0] == 7'b1100111 && fetched_instr[14:12] == 3'b000 &&
+                            fetched_instr[11:7] == 5'd0 && fetched_instr[31:20] == 12'd0 &&
+                            (fetched_instr[19:15] == 5'd1 || fetched_instr[19:15] == 5'd5);
+  wire [XLEN-1:0]  f_jal_target = pc + {{12{fetched_instr[31]}}, fetched_instr[19:12],
+                                        fetched_instr[20], fetched_instr[30:21], 1'b0};
+  wire             f_pred = FETCH_PREDICT && (f_jal || f_ret);
+  wire [XLEN-1:0]  f_pred_target = f_jal ? f_jal_target : ras[ras_sp - 2'd1];
+
   // ==========================================================================
   // Stage 2 : DE  — decode fields
   // ==========================================================================
@@ -942,8 +962,11 @@ module three_sipp_em_core
   // ==========================================================================
   // A trap (vector to mtvec) and MRET (return to mepc) are control transfers
   // out of DE just like a taken branch, and use the same redirect path.
-  assign de_redirect = de_valid && !de_stall &&
+  wire de_xfer = de_valid && !de_stall &&
         ((is_branch && branch_taken) || is_jal || is_jalr || de_exc || is_mret);
+  // flush only if fetch did not already go to the right place
+  wire pred_ok = x_pred && !de_exc && (is_jal || (is_jalr && jalr_target == x_pred_target));
+  assign de_redirect = de_xfer && !pred_ok;
   assign de_target =
         de_exc  ? trap_target :
         is_mret ? mepc_val    :
@@ -952,7 +975,7 @@ module three_sipp_em_core
 
   // Architectural next-PC of the instruction committing from DE this cycle:
   // its redirect target if it transfers control, else PC + its own length.
-  wire [XLEN-1:0] de_pc_next = de_redirect ? de_target
+  wire [XLEN-1:0] de_pc_next = de_xfer ? de_target
                              : de_pc + (de_is_comp ? 32'd2 : 32'd4);
 
   // ==========================================================================
@@ -992,6 +1015,8 @@ module three_sipp_em_core
       de_valid    <= 1'b0;
       de_pc       <= RESET_PC;
       de_instr    <= 32'h0000_0013;   // NOP
+      ras_sp      <= 2'd0;
+      x_pred      <= 1'b0;
       de_is_comp  <= 1'b0;
       de_ill_c    <= 1'b0;
       wb_valid    <= 1'b0;
@@ -1131,7 +1156,11 @@ module three_sipp_em_core
           // must still raise an illegal-instruction exception in DE.
           de_ill_c   <= c_is_comp && c_illegal && !straddle;
           // a straddling instr consumed 2 words -> advance pc by 4; else by len.
-          pc         <= straddle ? (pc + 32'd4) : (pc + fetch_incr);
+          pc         <= f_pred ? f_pred_target : straddle ? (pc + 32'd4) : (pc + fetch_incr);
+          x_pred        <= f_pred;
+          x_pred_target <= f_pred_target;
+          if (f_call)     begin ras[ras_sp] <= straddle ? (pc + 32'd4) : (pc + fetch_incr); ras_sp <= ras_sp + 2'd1; end
+          else if (f_ret) ras_sp <= ras_sp - 2'd1;
           straddle   <= 1'b0;
         end
       end
