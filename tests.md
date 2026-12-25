@@ -81,23 +81,21 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ## 4. Benchmark Characterization & Measured Performance Values
 
-All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
-
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
-CoreMark and Dhrystone were measured on the Arty A7-100T FPGA (`mcycle`-based, no caches, `-O2`, `rv32imac_zicsr`).
+Measured on a Digilent Arty A7-100T at 32 MHz.
 
-| Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CoreMark 1.0** | 10 iterations (`seed: 0xe9f5`) | 4,630,805 | 3,177,250 | 1.471 | **2.15 CoreMark/MHz** (CRC: `0xfcaf`) | **PASS** |
-| **Dhrystone 2.1** | 1,000 runs | 753,216 | 492,527 | 1.529 | **0.785 DMIPS/MHz** (39.304 DMIPS) | **PASS** |
+| Benchmark | Per MHz | At 32 MHz |
+| :--- | :--- | :--- |
+| **CoreMark 1.0** (1408 iterations) | **2.797 CoreMark/MHz** | 89.5 CoreMark |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
 
-### Measured on FPGA
+Toolchain: GCC 14.2.0.
 
-| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
-| :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **2.15 CoreMark/MHz** (463,080 cycles/iter, CRC validated) |
-| **Dhrystone 2.1** (1,000 runs) | **0.785 DMIPS/MHz** (69,058 Dhrystones/sec, 39.30 DMIPS) |
+- CoreMark: `-march=rv32imac_zicsr -mabi=ilp32 -O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+- Dhrystone: `-march=rv32im_zicsr -mabi=ilp32 -O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+
+Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](fpga/arty_bench/).
 
 ### 2. Workload Scope & Repertoire Disclosures
 

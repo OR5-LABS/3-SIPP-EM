@@ -53,12 +53,19 @@ Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-
 
 ## Benchmark Metrics
 
-Measured on FPGA  **Arty A7-100T**.
+Measured on a Digilent Arty A7-100T at 32 MHz.
 
-| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
-| :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **2.15 CoreMark/MHz** (463,080 cycles/iter, CRC Validated) |
-| **Dhrystone 2.1** (1,000 runs) | **0.785 DMIPS/MHz** (69,058 Dhrystones/sec, 39.30 DMIPS) |
+| Benchmark | Per MHz | At 32 MHz |
+| :--- | :--- | :--- |
+| **CoreMark 1.0** (1408 iterations) | **2.797 CoreMark/MHz** | 89.5 CoreMark |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
+
+Toolchain: GCC 14.2.0.
+
+- CoreMark: `-march=rv32imac_zicsr -mabi=ilp32 -O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+- Dhrystone: `-march=rv32im_zicsr -mabi=ilp32 -O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2`
+
+Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](fpga/arty_bench/).
 
 Detailed results: **[tests.md](tests.md)**
 
