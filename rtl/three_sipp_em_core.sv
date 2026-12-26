@@ -99,7 +99,7 @@ module three_sipp_em_core
   // ==========================================================================
   // F
   // ==========================================================================
-  logic            fx_valid, x_comp, x_ptaken;
+  logic            fx_valid, x_comp, x_ptaken, x_csr_ok;
   logic [XLEN-1:0] f_pc, x_pc, x_instr, x_ptarget;
   logic            upd_en, upd_cond, upd_taken, upd_call, upd_ret;
   logic [XLEN-1:0] upd_target, x_seq;
@@ -108,7 +108,7 @@ module three_sipp_em_core
                      .BHT_BITS(BHT_BITS), .BTB_BITS(BTB_BITS)) u_fetch (
     .clk, .rst, .imem_addr, .imem_rdata,
     .hold(x_stall), .freeze(dbg_freeze), .rdr(rdr_q), .rdr_tgt(rdr_tgt_q), .f_pc,
-    .x_valid(fx_valid), .x_pc, .x_instr, .x_comp, .x_ptaken, .x_ptarget,
+    .x_valid(fx_valid), .x_pc, .x_instr, .x_comp, .x_csr_ok, .x_ptaken, .x_ptarget,
     .upd_en, .upd_cond, .upd_taken, .upd_call, .upd_ret, .upd_target, .upd_seq(x_seq));
 
   wire x_v = fx_valid && !rdr_q;       // X holds a right-path instruction
@@ -289,21 +289,20 @@ module three_sipp_em_core
   wire             csr_wen = is_csr && ((funct3[1:0] == 2'b01) || (rs1 != 5'd0));
   wire  [XLEN-1:0] csr_src = funct3[2] ? {27'd0, rs1} : op1;
   logic [XLEN-1:0] csr_rdata, csr_wdata;
-  logic            csr_known;
   always_comb begin
     unique case (funct3[1:0])
       2'b01:   csr_wdata = csr_src;
       2'b10:   csr_wdata = csr_rdata |  csr_src;
       default: csr_wdata = csr_rdata & ~csr_src;
     endcase
-    // machine mode only: MPP reads as M and MPRV as 0
-    if (csr_num == CSR_MSTATUS) csr_wdata = (csr_wdata & ~32'h0002_1800) | 32'h0000_1800;
   end
-  wire csr_bad   = is_csr && (!csr_known || (csr_wen && csr_num[11:10] == 2'b11));
+  wire csr_bad   = is_csr && (!x_csr_ok || (csr_wen && csr_num[11:10] == 2'b11));
   wire exc_ill   = !legal || csr_bad;
-  wire x_exc     = (exc_ill || is_ebreak || is_ecall) && !x_ebrk_dbg;
-  wire [3:0]      exc_cause = exc_ill ? CAUSE_ILLEGAL : is_ecall ? CAUSE_ECALL_M : CAUSE_BREAKPOINT;
-  wire [XLEN-1:0] exc_tval  = exc_ill ? x_instr : is_ecall ? 32'd0 : x_pc;   // illegal 16-bit code: 0
+  wire amo_mis   = is_amo && legal && (op1[1:0] != 2'b00);   // atomics must be aligned
+  wire x_exc     = (exc_ill || is_ebreak || is_ecall || amo_mis) && !x_ebrk_dbg;
+  wire [3:0]      exc_cause = exc_ill ? CAUSE_ILLEGAL : is_ecall ? CAUSE_ECALL_M :
+                              amo_mis ? (is_lr ? 4'd4 : 4'd6) : CAUSE_BREAKPOINT;
+  wire [XLEN-1:0] exc_tval  = exc_ill ? x_instr : is_ecall ? 32'd0 : amo_mis ? op1 : x_pc;   // illegal 16-bit code: 0
   wire x_kill    = x_exc || x_ebrk_dbg;
   wire x_commit  = x_go && !x_kill;
   logic [XLEN-1:0] mtvec_val, mret_target;
@@ -311,7 +310,7 @@ module three_sipp_em_core
     .MISA_VAL((32'b01 << 30) | (1 << 0) /*A*/ | (1 << 2) /*C*/ | (1 << 8) /*I*/ |
               (1 << 12) /*M*/ | (1 << 23) /*X*/)
   ) u_csr (
-    .clk, .rst, .csr_addr(csr_num), .csr_rdata, .csr_known,
+    .clk, .rst, .csr_addr(csr_num), .csr_rdata,
     .csr_we(x_commit && csr_wen), .csr_wdata,
     .priv_o(), .fetch_m_o(), .data_m_o(), .mmwp_o(), .pmpcfg_o(), .pmpaddr_o(),
     .trap_set(x_go && x_exc), .trap_cause(exc_cause), .trap_interrupt(1'b0),

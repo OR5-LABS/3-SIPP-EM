@@ -35,7 +35,7 @@ A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineer
 - **3-Stage In-Order Pipeline:** `F → X → W` with X-result bypassing; dot-product and matrix units work in W on bypassed operands, so accumulations chain every cycle
 - **Full Standard Extension Coverage:** Complete support for `I` (base integer), `M` (hardware multiply/divide), `A` (atomics), `C` (16-bit compressed instructions), and `Zicsr` (CSR access)
 - **Fused Dot-Product & Matrix-Tile Acceleration:** In-pipeline `PDOT`/`PDOTA` (4-lane int8), `PDOT16`/`PDOT16A` (2-lane int16), and `POPA`/`ACCRD`/`ACCCLR` (4×4 int32 matrix-tile outer-product accumulator)
-- **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware via multi-beat bus sequencing without raising exceptions
+- **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware via multi-beat bus sequencing without raising exceptions; misaligned atomics trap, as the specification requires
 - **RISC-V Debug & RVFI:** Integrated DMI debug support (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace
 - **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator; the previous RTL ran on the Digilent Arty A7-100T
 

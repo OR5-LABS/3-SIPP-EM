@@ -38,6 +38,7 @@ module three_sipp_fetch
   output logic [XLEN-1:0]   x_pc,
   output logic [XLEN-1:0]   x_instr,    // expanded to 32 bits; illegal 16-bit code -> 0
   output logic              x_comp,
+  output logic              x_csr_ok,   // bits [31:20] name a CSR this core has
   output logic              x_ptaken,
   output logic [XLEN-1:0]   x_ptarget,
   // predictor training (instruction in execute, committing)
@@ -107,6 +108,21 @@ module three_sipp_fetch
   wire [31:0] instr  = straddle ? {imem_rdata[15:0], strad_lo}
                      : is_comp  ? (c_illegal ? 32'd0 : c_instr32) : imem_rdata;
 
+  // CSR address check, decided while the instruction is fetched: execute only sees a
+  // register. Unused counters (mhpmcounter7..31 and their selectors) and mimpid,
+  // mconfigptr, mstatush, mcountinhibit exist and read as zero.
+  function automatic logic csr_exists(input logic [11:0] a);
+    casez (a)      // first match wins (the ranges below include some of these)
+      12'h300, 12'h301, 12'h304, 12'h305, 12'h310, 12'h320,        // mstatus misa mie mtvec mstatush mcountinhibit
+      12'h340, 12'h341, 12'h342, 12'h343, 12'h344,                 // mscratch mepc mcause mtval mip
+      12'hB00, 12'hB02, 12'hB80, 12'hB82,                          // mcycle(h) minstret(h)
+      12'hC00, 12'hC02, 12'hC80, 12'hC82,                          // Zicntr views
+      12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15: csr_exists = 1'b1;   // identification
+      12'b1011_?00?_????, 12'b0011_001?_????: csr_exists = (a[4:0] >= 5'd3);   // mhpmcounter(h), mhpmevent 3..31
+      default: csr_exists = 1'b0;
+    endcase
+  endfunction
+
   // Sequential flow: does the next instruction start in the upper half of this word?
   // A compressed one needs the same word again; the low half of a 32-bit one is saved
   // so that straight-line code never loses a cycle.
@@ -129,7 +145,7 @@ module three_sipp_fetch
   always_ff @(posedge clk) begin
     if (rst) begin
       pc <= RESET_PC; faddr <= RESET_PC[XLEN-1:2]; straddle <= 1'b0; strad_lo <= 16'd0;
-      x_valid <= 1'b0; x_pc <= RESET_PC; x_instr <= 32'h0000_0013; x_comp <= 1'b0;
+      x_valid <= 1'b0; x_pc <= RESET_PC; x_instr <= 32'h0000_0013; x_comp <= 1'b0; x_csr_ok <= 1'b0;
       x_ptaken <= 1'b0; x_ptarget <= '0; x_ghist <= '0; x_ctr <= 2'b01;
     end else begin
       faddr <= faddr_n;
@@ -146,6 +162,7 @@ module three_sipp_fetch
         x_pc      <= pc;
         x_instr   <= instr;
         x_comp    <= is_comp;
+        x_csr_ok  <= csr_exists(straddle ? imem_rdata[15:4] : imem_rdata[31:20]);
         x_ptaken  <= ptaken;
         x_ptarget <= ptgt;
         x_ghist   <= ghist;

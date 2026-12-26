@@ -25,7 +25,6 @@ module three_sipp_esr_csr
   // CSR instruction read/write (EX stage)
   input  logic [11:0]       csr_addr,
   output logic [XLEN-1:0]   csr_rdata,
-  output logic              csr_known,  // the CSR exists (a trap is due otherwise)
   input  logic              csr_we,
   input  logic [XLEN-1:0]   csr_wdata,
 
@@ -137,11 +136,12 @@ module three_sipp_esr_csr
   // ---- interrupts ----------------------------------------------------------
   // mip is read-only here, driven by the pending lines (MEIP/MTIP/MSIP).
   wire [31:0] mip = (irq_ext   << 11) | (irq_timer << 7) | (irq_soft << 3);
-  wire        glob_ie = mstatus[MIE_BIT];
-  // priority: external > timer > software
+  // Below M-mode, machine interrupts are always enabled, whatever mstatus.MIE says.
+  wire        glob_ie = mstatus[MIE_BIT] | (U_MODE && (priv != 2'b11));
+  // priority (privileged spec): external > software > timer
   assign irq_req   = glob_ie & ( (mip[11] & mie[11]) | (mip[7] & mie[7]) | (mip[3] & mie[3]) );
   assign irq_cause = (mip[11] & mie[11]) ? 4'd11 :
-                     (mip[7]  & mie[7])  ? 4'd7  : 4'd3;
+                     (mip[3]  & mie[3])  ? 4'd3  : 4'd7;
 
   // ---- read ----------------------------------------------------------------
   always_comb begin
@@ -152,7 +152,8 @@ module three_sipp_esr_csr
     else if (PMP_REGIONS > 0 && csr_addr == 12'h747)   // mseccfg
       csr_rdata = {29'b0, mseccfg};
     else unique case (csr_addr)
-      CSR_MSTATUS  : csr_rdata = mstatus;
+      // Without U-mode MPP can only hold M.
+      CSR_MSTATUS  : csr_rdata = U_MODE ? mstatus : {mstatus[31:13], 2'b11, mstatus[10:0]};
       CSR_MISA     : csr_rdata = misa_eff;
       CSR_MIE      : csr_rdata = mie;
       CSR_MTVEC    : csr_rdata = mtvec;
@@ -181,20 +182,6 @@ module three_sipp_esr_csr
       CSR_MARCHID  : csr_rdata = 32'h41535452;   // "ASTR"
       CSR_MHARTID  : csr_rdata = '0;
       default      : csr_rdata = '0;
-    endcase
-  end
-
-  // Which CSRs exist. Unused counters (mhpmcounter7..31 and their selectors) and
-  // mimpid, mconfigptr, mstatush, mcountinhibit read as zero.
-  always_comb begin
-    unique casez (csr_addr)
-      CSR_MSTATUS, CSR_MISA, CSR_MIE, CSR_MTVEC, CSR_MSCRATCH, CSR_MEPC, CSR_MCAUSE,
-      CSR_MTVAL, CSR_MIP, CSR_MCYCLE, CSR_MCYCLEH, CSR_MINSTRET, CSR_MINSTRETH,
-      CSR_MVENDORID, CSR_MARCHID, CSR_MHARTID, 12'hF13, 12'hF15, 12'h310, 12'h320,
-      12'hC00, 12'hC02, 12'hC80, 12'hC82: csr_known = 1'b1;
-      12'b1011_?00?_????, 12'b0011_001?_????:
-        csr_known = (csr_addr[4:0] >= 5'd3);        // B03..B1F, B83..B9F, 323..33F
-      default: csr_known = (PMP_REGIONS > 0) && (is_pmpaddr || is_pmpcfg || csr_addr == 12'h747);
     endcase
   end
 
@@ -256,7 +243,10 @@ module three_sipp_esr_csr
         else if (PMP_REGIONS > 0 && is_pmpcfg) begin
           for (jb = 0; jb < 4; jb = jb + 1)
             if (!pmpcfg_r[(csr_addr[1:0]*4 + jb)*8 + 7] || rlb)   // per-entry lock
-              pmpcfg_r[(csr_addr[1:0]*4 + jb)*8 +: 8] <= csr_wdata[jb*8 +: 8];
+              // bits 6:5 are reserved, and so is W without R
+              pmpcfg_r[(csr_addr[1:0]*4 + jb)*8 +: 8] <=
+                {csr_wdata[jb*8+7], 2'b00, csr_wdata[jb*8+2 +: 3],
+                 csr_wdata[jb*8+1] & csr_wdata[jb*8], csr_wdata[jb*8]};
         end
         else if (PMP_REGIONS > 0 && csr_addr == 12'h747) begin    // mseccfg
           mseccfg[0] <= mseccfg[0] | csr_wdata[0];   // MML  sticky
@@ -264,15 +254,22 @@ module three_sipp_esr_csr
           mseccfg[2] <= csr_wdata[2];                // RLB
         end
         else unique case (csr_addr)
-          CSR_MSTATUS  : mstatus  <= csr_wdata;
-          CSR_MIE      : mie      <= csr_wdata;
+          CSR_MSTATUS  : begin
+            // Implemented fields only (no S-mode, no FP): the others read 0.
+            mstatus <= csr_wdata & (U_MODE ? 32'h0002_1888 : 32'h0000_1888);
+            // MPP WARL: an unimplemented mode (S=01, reserved=10) keeps the old value
+            if (csr_wdata[12:11] == 2'b01 || csr_wdata[12:11] == 2'b10)
+              mstatus[12:11] <= mstatus[12:11];
+          end
+          CSR_MIE      : mie      <= csr_wdata & 32'h0000_0888;   // MEIE, MTIE, MSIE
           CSR_MTVEC    : mtvec    <= {csr_wdata[31:2], 2'b00};      // direct mode only
           CSR_MSCRATCH : mscratch <= csr_wdata;
           CSR_MEPC     : mepc     <= {csr_wdata[31:1], 1'b0};       // IALIGN = 16
           CSR_MCAUSE   : mcause   <= csr_wdata;
           CSR_MTVAL    : mtval    <= csr_wdata;
-          CSR_MCYCLE   : mcycle[31:0]    <= csr_wdata;
-          CSR_MCYCLEH  : mcycle[63:32]   <= csr_wdata;
+          // full width: the other half must not pick up this cycle's carry
+          CSR_MCYCLE   : mcycle   <= {mcycle[63:32], csr_wdata};
+          CSR_MCYCLEH  : mcycle   <= {csr_wdata, mcycle[31:0]};
           CSR_MINSTRET : minstret[31:0]  <= csr_wdata;
           CSR_MINSTRETH: minstret[63:32] <= csr_wdata;
           // Zihpm programmable counters + event selectors (writable)

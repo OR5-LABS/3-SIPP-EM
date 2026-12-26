@@ -46,7 +46,7 @@ Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative 
 | `run_matmul.sh` | 0 | 2 | 0 |
 | `run_negative.sh` | 0 | 1 | 3 |
 | `run_rvfi.sh` | 0 | 2 | 0 |
-| `run_directed.sh` | 0 | 7 | 0 |
+| `run_directed.sh` | 0 | 11 | 0 |
 
 ## Known limitations
 
