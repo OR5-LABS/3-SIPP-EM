@@ -637,7 +637,9 @@ module three_sipp_em_core
   // assemble {word1,word0} >> off*8 then width-extract; stores place the store
   // magnitude in an 8-byte window at the byte offset, low word on beat 1, high
   // word on beat 2.
-  wire [XLEN-1:0] mem_addr = alu_y;              // rs1 + imm (effective address)
+  // Own adder for load/store addresses: the data-RAM address is a half-cycle
+  // path, so keep it out of the ALU result mux.  Equals alu_y for loads/stores.
+  (* keep = "true" *) wire [XLEN-1:0] mem_addr = op_rs1 + alu_b_imm;
   wire [1:0]      mem_off  = mem_addr[1:0];      // byte offset within the word
   wire [XLEN-1:0] mem_addr_al = {mem_addr[XLEN-1:2], 2'b00};   // word-aligned base
 
@@ -1104,7 +1106,7 @@ module three_sipp_em_core
           wb_pc_wdata   <= de_pc_next;
           wb_rvfi_rs1   <= rs1;      wb_rvfi_rs2   <= rs2;
           wb_rvfi_rs1v  <= op_rs1;   wb_rvfi_rs2v  <= op_rs2;
-          wb_rvfi_maddr <= {mem_addr[XLEN-1:2], 2'b00};
+          wb_rvfi_maddr <= {alu_y[XLEN-1:2], 2'b00};
           wb_rvfi_rmask <= rvfi_rmask_de;
           wb_rvfi_wmask <= rvfi_wmask_de;
           wb_rvfi_mrdata<= dmem_rdata;
