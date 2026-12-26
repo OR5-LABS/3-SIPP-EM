@@ -161,10 +161,10 @@ module three_sipp_esr_csr
       CSR_MCAUSE   : csr_rdata = mcause;
       CSR_MTVAL    : csr_rdata = mtval;
       CSR_MIP      : csr_rdata = mip;
-      CSR_MCYCLE   : csr_rdata = mcycle_lo;
-      CSR_MCYCLEH  : csr_rdata = mcycle_hi;
-      CSR_MINSTRET : csr_rdata = minstret_lo;
-      CSR_MINSTRETH: csr_rdata = minstret_hi;
+      CSR_MCYCLE,   12'hC00 : csr_rdata = mcycle_lo;      // C00..C82: Zicntr read-only views
+      CSR_MCYCLEH,  12'hC80 : csr_rdata = mcycle_hi;
+      CSR_MINSTRET, 12'hC02 : csr_rdata = minstret_lo;
+      CSR_MINSTRETH,12'hC82 : csr_rdata = minstret_hi;
       CSR_MHPMCOUNTER3 : csr_rdata = mhpmcounter[3][31:0];
       CSR_MHPMCOUNTER4 : csr_rdata = mhpmcounter[4][31:0];
       CSR_MHPMCOUNTER5 : csr_rdata = mhpmcounter[5][31:0];
@@ -190,7 +190,8 @@ module three_sipp_esr_csr
     unique casez (csr_addr)
       CSR_MSTATUS, CSR_MISA, CSR_MIE, CSR_MTVEC, CSR_MSCRATCH, CSR_MEPC, CSR_MCAUSE,
       CSR_MTVAL, CSR_MIP, CSR_MCYCLE, CSR_MCYCLEH, CSR_MINSTRET, CSR_MINSTRETH,
-      CSR_MVENDORID, CSR_MARCHID, CSR_MHARTID, 12'hF13, 12'hF15, 12'h310, 12'h320: csr_known = 1'b1;
+      CSR_MVENDORID, CSR_MARCHID, CSR_MHARTID, 12'hF13, 12'hF15, 12'h310, 12'h320,
+      12'hC00, 12'hC02, 12'hC80, 12'hC82: csr_known = 1'b1;
       12'b1011_?00?_????, 12'b0011_001?_????:
         csr_known = (csr_addr[4:0] >= 5'd3);        // B03..B1F, B83..B9F, 323..33F
       default: csr_known = (PMP_REGIONS > 0) && (is_pmpaddr || is_pmpcfg || csr_addr == 12'h747);

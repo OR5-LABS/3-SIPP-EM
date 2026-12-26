@@ -20,7 +20,7 @@ A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineer
 
 | | |
 | :--- | :--- |
-| **ISA** | `RV32IMAC_Zicsr` + Custom ML Dot-Product / Matrix-Tile Extensions |
+| **ISA** | `RV32IMAC_Zicsr` (with the Zicntr `cycle`/`instret` counters) + Custom ML Dot-Product / Matrix-Tile Extensions |
 | **Microarchitecture** | 3-stage in-order (`F` → `X` → `W`), 128-entry BTB + 256-entry gshare + 8-entry return stack |
 | **Vector / ML** | Fused int8/int16 dot products (`PDOT`/`PDOTA`/`PDOT16`/`PDOT16A`), 4×4 int32 matrix tile (`POPA`/`ACCRD`/`ACCCLR`) |
 | **Privilege Modes** | Machine (M) |
@@ -37,7 +37,7 @@ A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineer
 - **Fused Dot-Product & Matrix-Tile Acceleration:** In-pipeline `PDOT`/`PDOTA` (4-lane int8), `PDOT16`/`PDOT16A` (2-lane int16), and `POPA`/`ACCRD`/`ACCCLR` (4×4 int32 matrix-tile outer-product accumulator)
 - **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware via multi-beat bus sequencing without raising exceptions
 - **RISC-V Debug & RVFI:** Integrated DMI debug support (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace
-- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, tested on Digilent Arty A7-100T and verified across Verilator and Vivado
+- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator; the previous RTL ran on the Digilent Arty A7-100T
 
 ---
 
