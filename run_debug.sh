@@ -16,10 +16,10 @@ mkdir -p sim build/test-logs
 echo "Building 3-SIPP-EM DEBUG testbench (-DRISCV_DEBUG)..."
 build_sim sim/tb_three_sipp_em_debug \
   $VERILATOR -DRISCV_DEBUG -I"$G" -Irtl --top tb_three_sipp_em_debug --Mdir sim/v_tb_three_sipp_em_debug -o ../tb_three_sipp_em_debug \
-  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
-  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
   "$G/three_sipp_esr_csr.sv" \
-  rtl/three_sipp_em_core.sv tb/tb_three_sipp_em_debug.sv
+  rtl/three_sipp_fetch.sv rtl/three_sipp_div.sv rtl/three_sipp_alu.sv rtl/three_sipp_em_core.sv tb/tb_three_sipp_em_debug.sv
 
 NEGARG=""
 if [ "${1:-}" = "neg" ]; then NEGARG="+NEG=1"; echo "Running NEGATIVE CONTROL (abstract GPR write skipped)..."

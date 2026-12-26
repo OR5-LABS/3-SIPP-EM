@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/OR5-LABS/three_sipp_em/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/three_sipp_em/actions/workflows/ci.yml)
 
-> **Status: research prototype.** It builds and passes its own self-checking simulations (see [Test status](#test-status)). It has not been through architectural compliance testing, formal verification or silicon, and is not yet production-ready.
+> **Status: research prototype.** It builds and passes its own self-checking simulations (see [Test status](#test-status)). `riscv-tests` and random co-simulation results for the current RTL, and `riscv-arch-test` v2.7.4 results for the previous RTL, are in [tests.md](../tests.md). There is no formal verification and no silicon; it is not production-ready.
 
 ## Purpose
 
@@ -14,19 +14,19 @@ The family's AI/ML core: fused int8 dot-product instructions for quantised infer
 
 | | |
 |---|---|
-| ISA | RV32IM + Zicsr + custom dot-product |
+| ISA | RV32IMAC + Zicsr + custom dot-product and matrix instructions |
 | Specialty | int8 dot products for inference. |
 | License | MIT |
 
 ## Microarchitecture
 
-- 3-stage in-order pipeline: IF, DE (decode, register read and execute), WB.
+- 3-stage in-order pipeline: F, X (decode, register read and execute), W.
 - Fused signed dot product: rs1 and rs2 each pack four signed 8-bit lanes.
 - Matrix-multiply test (`run_matmul.sh`).
 
 ## Build and test
 
-Requirements: Icarus Verilog 12, Python 3 (with `numpy` for the FPU vectors), and a RISC-V GCC. Scripts look for `riscv-none-elf-gcc` on `PATH`, or in the directory given by `RISCV_TC`. On Ubuntu, `gcc-riscv64-unknown-elf` works once aliased to the `riscv-none-elf-` prefix (see `.github/workflows/ci.yml`).
+Requirements: Verilator 5, Python 3, and a RISC-V GCC. Scripts look for `riscv-none-elf-gcc` on `PATH`, or in the directory given by `RISCV_TC`. On Ubuntu, `gcc-riscv64-unknown-elf` works once aliased to the `riscv-none-elf-` prefix (see `.github/workflows/ci.yml`).
 
 ```bash
 ./run_tests.sh             # run every test and compare with tests/expected.txt
@@ -37,18 +37,20 @@ Requirements: Icarus Verilog 12, Python 3 (with `numpy` for the FPU vectors), an
 
 ## Test status
 
-Recorded in an Ubuntu 24.04 container (Icarus Verilog 12, GCC 13.2 for RISC-V) on 19 September 2026.
+Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative controls):
 
-| Script | Exit | PASS lines | FAIL lines | Result |
-|---|---|---|---|---|
-| `build.sh` | 0 | 1 | 0 | Pass (baseline) |
-| `run_debug.sh` | 0 | 2 | 0 | Pass (baseline) |
-| `run_matmul.sh` | 0 | 1 | 0 | Pass (baseline) |
-| `run_rvfi.sh` | 0 | 1 | 0 | Pass (baseline) |
+| Script | Exit | PASS lines | FAIL lines |
+|---|---|---|---|
+| `build.sh` | 0 | 2 | 0 |
+| `run_debug.sh` | 0 | 2 | 0 |
+| `run_matmul.sh` | 0 | 2 | 0 |
+| `run_negative.sh` | 0 | 1 | 3 |
+| `run_rvfi.sh` | 0 | 2 | 0 |
+| `run_directed.sh` | 0 | 7 | 0 |
 
 ## Known limitations
 
-- Integer (int8) arithmetic only; no floating point.
+- Integer (int8, int16) arithmetic only; no floating point.
 - riscv-arch-test v2.7.4 results are in `tests.md`. No riscv-formal proofs, coverage data or ASIC results are published yet.
 
 ## Vendored dependencies

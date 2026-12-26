@@ -35,6 +35,16 @@ module tb_three_sipp_em_debug;
   logic [31:0] dmem_addr, dmem_wdata, dmem_rdata;
   logic        dmem_re, dmem_we;
   logic [3:0]  dmem_be;
+  // The core drives the address phase of a synchronous memory (core_*). This model
+  // registers it and then reads its arrays combinationally, which is what a block RAM
+  // does internally: address in one cycle, data in the next.
+  logic [31:0] core_iaddr, core_daddr, core_dwdata;
+  logic        core_dre, core_dwe;
+  logic [3:0]  core_dbe;
+  always_ff @(posedge clk) begin
+    imem_addr <= core_iaddr; dmem_addr <= core_daddr; dmem_wdata <= core_dwdata;
+    dmem_be   <= core_dbe;   dmem_re   <= core_dre && !rst; dmem_we <= core_dwe && !rst;
+  end
 
   // retire trace (unused here but the port list needs them)
   logic        rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
@@ -47,9 +57,9 @@ module tb_three_sipp_em_debug;
 
   three_sipp_em_core dut (
     .clk(clk), .rst(rst),
-    .imem_addr(imem_addr), .imem_rdata(imem_rdata),
-    .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
-    .dmem_be(dmem_be), .dmem_wdata(dmem_wdata), .dmem_rdata(dmem_rdata),
+    .imem_addr(core_iaddr), .imem_rdata(imem_rdata),
+    .dmem_addr(core_daddr), .dmem_re(core_dre), .dmem_we(core_dwe),
+    .dmem_be(core_dbe), .dmem_wdata(core_dwdata), .dmem_rdata(dmem_rdata),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),
     .retire_rd_we(rwe), .retire_rd(rrd), .retire_rd_val(rval),
     .dbg_req(dbg_req), .dbg_write(dbg_write), .dbg_addr(dbg_addr),

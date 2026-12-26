@@ -1,21 +1,19 @@
 # 3-SIPP-EM benchmarks on the Digilent Arty A7-100T
 
-A minimal SoC (block RAM, cycle counter, UART) around the core in this repository.
+A minimal SoC (rising-edge block RAM, cycle counter, UART) around the core in this repository.
 
 ```bash
-./bench.sh                  # CoreMark: build, program, capture the report
+./bench.sh -f 60            # CoreMark: firmware, bitstream, program, capture the board's report
 ./bench.sh -b dhrystone     # Dhrystone 2.1
-./sim.sh coremark           # the same SoC and firmware in Verilator, no board needed
+./bench.sh -b accel         # int8 matrix multiply with and without the custom instructions
+
+sw/build.sh coremark -n 10 -o build/cm.mem && ./sim.sh build/cm.mem    # same SoC in Verilator, no board
 ```
 
-`bench.sh` needs Vivado on `PATH` and the board on USB. Results go to `results/`.
-Firmware for 32 MHz is prebuilt in `prebuilt/`; rebuilding it (`sw/build_*.sh`) needs `riscv-none-elf-gcc`.
+`bench.sh` needs Vivado and `riscv-none-elf-gcc` on `PATH` and the board on USB. It stops if timing is not met.
+Clocks: 40 to 120 MHz in steps of 5. Results, including the board's own output, go to `results/`.
 
-| Benchmark | Per MHz | At 32 MHz |
-| :--- | :--- | :--- |
-| **CoreMark 1.0** (1408 iterations) | **2.797 CoreMark/MHz** | 89.5 CoreMark |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
+The CoreMark sources (`core_*.c`, `coremark.h`) are the unmodified EEMBC files; the build checks their MD5 sums.
+Only `sw/coremark/port/` is ours. CoreMark is (c) EEMBC; see [LICENSE.md](sw/coremark/LICENSE.md).
 
-Toolchain: GCC 14.2.0.
-
-CoreMark is (c) EEMBC; see [sw/coremark/LICENSE.md](sw/coremark/LICENSE.md). Its port is in `sw/coremark/barebones/`.
+No board results are published for the current RTL yet.

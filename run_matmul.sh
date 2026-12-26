@@ -27,10 +27,10 @@ echo "Building 3-SIPP-EM SoC (matrix-tile engine test)..."
 # three_sipp_esr_rvc is required by three_sipp_em_core's RVC fetch path.
 build_sim sim/tb_three_sipp_em_matmul \
   $VERILATOR -I"$G" -Irtl --top tb_three_sipp_em --Mdir sim/v_tb_three_sipp_em_matmul -o ../tb_three_sipp_em_matmul \
-  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
-  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
   "$G/three_sipp_esr_csr.sv" \
-  rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
+  rtl/three_sipp_fetch.sv rtl/three_sipp_div.sv rtl/three_sipp_alu.sv rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
 echo "Running 3-SIPP-EM matrix-tile directed test..."
 LOG=build/test-logs/matmul.sim.log

@@ -25,6 +25,7 @@ module three_sipp_esr_csr
   // CSR instruction read/write (EX stage)
   input  logic [11:0]       csr_addr,
   output logic [XLEN-1:0]   csr_rdata,
+  output logic              csr_known,  // the CSR exists (a trap is due otherwise)
   input  logic              csr_we,
   input  logic [XLEN-1:0]   csr_wdata,
 
@@ -183,6 +184,19 @@ module three_sipp_esr_csr
     endcase
   end
 
+  // Which CSRs exist. Unused counters (mhpmcounter7..31 and their selectors) and
+  // mimpid, mconfigptr, mstatush, mcountinhibit read as zero.
+  always_comb begin
+    unique casez (csr_addr)
+      CSR_MSTATUS, CSR_MISA, CSR_MIE, CSR_MTVEC, CSR_MSCRATCH, CSR_MEPC, CSR_MCAUSE,
+      CSR_MTVAL, CSR_MIP, CSR_MCYCLE, CSR_MCYCLEH, CSR_MINSTRET, CSR_MINSTRETH,
+      CSR_MVENDORID, CSR_MARCHID, CSR_MHARTID, 12'hF13, 12'hF15, 12'h310, 12'h320: csr_known = 1'b1;
+      12'b1011_?00?_????, 12'b0011_001?_????:
+        csr_known = (csr_addr[4:0] >= 5'd3);        // B03..B1F, B83..B9F, 323..33F
+      default: csr_known = (PMP_REGIONS > 0) && (is_pmpaddr || is_pmpcfg || csr_addr == 12'h747);
+    endcase
+  end
+
   // ---- write / trap / counters --------------------------------------------
   always_ff @(posedge clk) begin
     if (rst) begin
@@ -205,7 +219,9 @@ module three_sipp_esr_csr
       mseccfg   <= 3'b0;
     end else begin
       mcycle <= mcycle + 1'b1;
-      if (retire) minstret <= minstret + 1'b1;
+      // Writing minstret suppresses the increment of the writing instruction itself.
+      if (retire && !(csr_we && (csr_addr == CSR_MINSTRET || csr_addr == CSR_MINSTRETH)))
+        minstret <= minstret + 1'b1;
 
       // ---- Zihpm: each programmable counter increments when its selected event
       //      occurs this cycle. A same-cycle software write (below) overrides.
@@ -249,11 +265,15 @@ module three_sipp_esr_csr
         else unique case (csr_addr)
           CSR_MSTATUS  : mstatus  <= csr_wdata;
           CSR_MIE      : mie      <= csr_wdata;
-          CSR_MTVEC    : mtvec    <= csr_wdata;
+          CSR_MTVEC    : mtvec    <= {csr_wdata[31:2], 2'b00};      // direct mode only
           CSR_MSCRATCH : mscratch <= csr_wdata;
-          CSR_MEPC     : mepc     <= csr_wdata;
+          CSR_MEPC     : mepc     <= {csr_wdata[31:1], 1'b0};       // IALIGN = 16
           CSR_MCAUSE   : mcause   <= csr_wdata;
           CSR_MTVAL    : mtval    <= csr_wdata;
+          CSR_MCYCLE   : mcycle[31:0]    <= csr_wdata;
+          CSR_MCYCLEH  : mcycle[63:32]   <= csr_wdata;
+          CSR_MINSTRET : minstret[31:0]  <= csr_wdata;
+          CSR_MINSTRETH: minstret[63:32] <= csr_wdata;
           // Zihpm programmable counters + event selectors (writable)
           CSR_MHPMCOUNTER3 : mhpmcounter[3][31:0]  <= csr_wdata;
           CSR_MHPMCOUNTER4 : mhpmcounter[4][31:0]  <= csr_wdata;

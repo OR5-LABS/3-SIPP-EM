@@ -20,13 +20,13 @@ python3 shared/sw/bin2hex.py programs/build/three_sipp_em_smoke.bin programs/bui
 
 echo "Building 3-SIPP-EM SoC (DISTINCT three_sipp_em_core RV32IM + in-pipeline dot-product MAC)..."
 # 3-SIPP-EM has its OWN pipeline (rtl/three_sipp_em_core.sv); it reuses ONLY the shared
-# stateless leaf cells (pkg/alu/muldiv/immgen/regfile) — not three_sipp_esr_core.
+# leaf cells (pkg/immgen/regfile/rvc/csr) — not three_sipp_esr_core.
 build_sim sim/tb_three_sipp_em \
   $VERILATOR -I"$G" -Irtl --top tb_three_sipp_em --Mdir sim/v_tb_three_sipp_em -o ../tb_three_sipp_em \
-  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
-  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
   "$G/three_sipp_esr_csr.sv" \
-  rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
+  rtl/three_sipp_fetch.sv rtl/three_sipp_div.sv rtl/three_sipp_alu.sv rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
 echo "Running 3-SIPP-EM AI/ML smoke..."
 LOG=build/test-logs/build.sim.log

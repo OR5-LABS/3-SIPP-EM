@@ -24,10 +24,10 @@ echo "Building 3-SIPP-EM RVFI testbench (-DRISCV_FORMAL)..."
 # instruction-at-pc reconstruction (check d).
 build_sim sim/tb_three_sipp_em_rvfi \
   $VERILATOR -DRISCV_FORMAL -I"$G" -Irtl --top tb_three_sipp_em_rvfi --Mdir sim/v_tb_three_sipp_em_rvfi -o ../tb_three_sipp_em_rvfi \
-  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
-  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_rvc.sv" \
   "$G/three_sipp_esr_csr.sv" \
-  rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em_rvfi.sv
+  rtl/three_sipp_fetch.sv rtl/three_sipp_div.sv rtl/three_sipp_alu.sv rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em_rvfi.sv
 
 NEGARG=""
 if [ "${1:-}" = "neg" ]; then NEGARG="+NEG=1"; echo "Running NEGATIVE CONTROL (order-checker injection)..."

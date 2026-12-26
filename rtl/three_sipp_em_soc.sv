@@ -38,13 +38,23 @@ module three_sipp_em_soc
   logic [XLEN-1:0] dmem_addr, dmem_wdata, dmem_rdata;
   logic            dmem_re, dmem_we;
   logic [3:0]      dmem_be;
+  // The core drives the address phase of a synchronous memory (core_*). This model
+  // registers it and then reads its arrays combinationally, which is what a block RAM
+  // does internally: address in one cycle, data in the next.
+  logic [31:0] core_iaddr, core_daddr, core_dwdata;
+  logic        core_dre, core_dwe;
+  logic [3:0]  core_dbe;
+  always_ff @(posedge clk) begin
+    imem_addr <= core_iaddr; dmem_addr <= core_daddr; dmem_wdata <= core_dwdata;
+    dmem_be   <= core_dbe;   dmem_re   <= core_dre && !rst; dmem_we <= core_dwe && !rst;
+  end
 
   // ---- DISTINCT 3-SIPP-EM RV32IM core (own pipeline + dot-product MAC path) ----
   three_sipp_em_core u_core (
     .clk(clk), .rst(rst),
-    .imem_addr(imem_addr), .imem_rdata(imem_rdata),
-    .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
-    .dmem_be(dmem_be), .dmem_wdata(dmem_wdata), .dmem_rdata(dmem_rdata),
+    .imem_addr(core_iaddr), .imem_rdata(imem_rdata),
+    .dmem_addr(core_daddr), .dmem_re(core_dre), .dmem_we(core_dwe),
+    .dmem_be(core_dbe), .dmem_wdata(core_dwdata), .dmem_rdata(dmem_rdata),
     .retire_valid(retire_valid), .retire_pc(retire_pc),
     .retire_instr(retire_instr), .retire_rd_we(retire_rd_we),
     .retire_rd(retire_rd), .retire_rd_val(retire_rd_val)
