@@ -86,17 +86,17 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ## 4. Benchmark Characterization & Measured Performance Values
 
-> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
-> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
-
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
-Measured on a Digilent Arty A7-100T. CoreMark was also run at 40 MHz: 111.9 CoreMark with +0.250 ns setup slack.
+Measured on a Digilent Arty A7-100T at 65 MHz (RTL commit `af027d1`), code and data in on-chip block RAM, GCC 14.2.0.
 
-| Benchmark | Per MHz | At 32 MHz |
-| :--- | :--- | :--- |
-| **CoreMark 1.0** (1408 iterations) | **2.797 CoreMark/MHz** | 89.5 CoreMark |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
+| Benchmark | Per MHz | At 65 MHz | Previous RTL, at 32 MHz |
+| :--- | :---: | :---: | :---: |
+| **CoreMark 1.0**, `rv32imac` | **3.591 CoreMark/MHz** | 233.4 CoreMark | 2.797 (89.5) |
+| **CoreMark 1.0**, `rv32im` | **3.727 CoreMark/MHz** | 242.3 CoreMark | not measured |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.704 DMIPS/MHz** | 110.8 DMIPS | 1.678 (53.7) |
+
+CoreMark ran 3,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). scores built with other flags or memory systems are not directly comparable.
 
 Toolchain: GCC 14.2.0. Compiler flags:
 

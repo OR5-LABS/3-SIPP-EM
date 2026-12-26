@@ -43,32 +43,26 @@ A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineer
 
 ## Resource Utilization
 
-> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
-> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
+Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 65 MHz, timing met (WNS +0.092 ns, WHS +0.104 ns).
 
-Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-100T** (`xc7a100tcsg324-1`) evaluation board.
-
-| Configuration | LUTs | BRAM | DSP |
-| :--- | :---: | :---: | :---: |
-| **Default** (`RV32IMAC_Zicsr` + ML, M-mode) | 6,574 | 0 | 14 |
+| Configuration | LUTs | Registers | BRAM | DSP |
+| :--- | :---: | :---: | :---: | :---: |
+| **Core** (`RV32IMAC_Zicsr` + ML, M-mode) | 5,687 | 1,907 | 0 | 10 |
+| Whole benchmark design (core, 96 KB RAM, UART) | 5,745 | 2,042 | 24 | 10 |
 
 ---
 
 ## Benchmark Metrics
 
-> Measured on the RTL **before** the synchronous-memory rework (falling-edge block RAM,
-> pipeline and predictor as of 26 December 2026). The current RTL has not been measured on the board yet.
+Measured on a Digilent Arty A7-100T at 65 MHz (RTL commit `af027d1`), code and data in on-chip block RAM, GCC 14.2.0.
 
-Measured on a Digilent Arty A7-100T. CoreMark was also run at 40 MHz: 111.9 CoreMark with +0.250 ns setup slack.
+| Benchmark | Per MHz | At 65 MHz | Previous RTL, at 32 MHz |
+| :--- | :---: | :---: | :---: |
+| **CoreMark 1.0**, `rv32imac` | **3.591 CoreMark/MHz** | 233.4 CoreMark | 2.797 (89.5) |
+| **CoreMark 1.0**, `rv32im` | **3.727 CoreMark/MHz** | 242.3 CoreMark | not measured |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.704 DMIPS/MHz** | 110.8 DMIPS | 1.678 (53.7) |
 
-| Benchmark | Per MHz | At 32 MHz |
-| :--- | :--- | :--- |
-| **CoreMark 1.0** (1408 iterations) | **2.797 CoreMark/MHz** | 89.5 CoreMark |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.678 DMIPS/MHz** | 53.7 DMIPS |
-
-Toolchain: GCC 14.2.0.
-
-Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](fpga/arty_bench/).
+CoreMark ran 3,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
 
 Detailed results: **[tests.md](tests.md)**
 
