@@ -43,26 +43,26 @@ A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineer
 
 ## Resource Utilization
 
-Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 65 MHz, timing met (WNS +0.092 ns, WHS +0.104 ns).
+Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 110 MHz, timing met (WNS +0.000 ns, WHS +0.054 ns).
 
 | Configuration | LUTs | Registers | BRAM | DSP |
 | :--- | :---: | :---: | :---: | :---: |
-| **Core** (`RV32IMAC_Zicsr` + ML, M-mode) | 5,687 | 1,907 | 0 | 10 |
-| Whole benchmark design (core, 96 KB RAM, UART) | 5,745 | 2,042 | 24 | 10 |
+| **Core** (`RV32IMAC_Zicsr` + ML, M-mode) | 6,311 | 2,573 | 0 | 6 |
+| Whole benchmark design (core, 96 KB RAM, UART) | 6,368 | 2,708 | 24 | 6 |
 
 ---
 
 ## Benchmark Metrics
 
-Measured on a Digilent Arty A7-100T at 65 MHz (RTL commit `af027d1`), code and data in on-chip block RAM, GCC 14.2.0.
+Measured on a Digilent Arty A7-100T at 110 MHz (RTL commit `ae7516d`), code and data in on-chip block RAM, GCC 14.2.0.
 
-| Benchmark | Per MHz | At 65 MHz | Previous RTL, at 32 MHz |
+| Benchmark | Per MHz | At 110 MHz | Previous RTL, at 32 MHz |
 | :--- | :---: | :---: | :---: |
-| **CoreMark 1.0**, `rv32imac` | **3.591 CoreMark/MHz** | 233.4 CoreMark | 2.797 (89.5) |
-| **CoreMark 1.0**, `rv32im` | **3.727 CoreMark/MHz** | 242.3 CoreMark | not measured |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.704 DMIPS/MHz** | 110.8 DMIPS | 1.678 (53.7) |
+| **CoreMark 1.0**, `rv32imac` | **3.592 CoreMark/MHz** | 395.1 CoreMark | 2.797 (89.5) |
+| **CoreMark 1.0**, `rv32im` | **3.735 CoreMark/MHz** | 410.9 CoreMark | not measured |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.725 DMIPS/MHz** | 189.7 DMIPS | 1.678 (53.7) |
 
-CoreMark ran 3,250 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
+CoreMark ran 5,500 iterations (13.4 s) with the unmodified EEMBC sources. Board output and timing: [fpga/arty_bench/results/](fpga/arty_bench/results/). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
 
 Detailed results: **[tests.md](tests.md)**
 
