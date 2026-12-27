@@ -43,18 +43,18 @@ A compact **RV32IMAC** 3-stage pipelined core written in SystemVerilog. Engineer
 
 ## Resource Utilization
 
-Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 110 MHz, timing met (WNS +0.000 ns, WHS +0.054 ns).
+Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 110 MHz, timing met (WNS +0.031 ns, WHS +0.076 ns).
 
 | Configuration | LUTs | Registers | BRAM | DSP |
 | :--- | :---: | :---: | :---: | :---: |
-| **Core** (`RV32IMAC_Zicsr` + ML, M-mode) | 6,311 | 2,573 | 0 | 6 |
-| Whole benchmark design (core, 96 KB RAM, UART) | 6,368 | 2,708 | 24 | 6 |
+| **Core** (`RV32IMAC_Zicsr` + ML, M-mode) | 6,511 | 2,582 | 0 | 6 |
+| Whole benchmark design (core, 96 KB RAM, UART) | 6,569 | 2,717 | 24 | 6 |
 
 ---
 
 ## Benchmark Metrics
 
-Measured on a Digilent Arty A7-100T at 110 MHz (RTL commit `ae7516d`), code and data in on-chip block RAM, GCC 14.2.0.
+Measured on a Digilent Arty A7-100T at 110 MHz (RTL commit `ea5b8c7`), code and data in on-chip block RAM, GCC 14.2.0.
 
 | Benchmark | Per MHz | At 110 MHz | Previous RTL, at 32 MHz |
 | :--- | :---: | :---: | :---: |

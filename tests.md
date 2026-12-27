@@ -6,7 +6,7 @@
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests` and `riscv-arch-test` v2.7.4 results (numbers only) and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Status:** the current RTL (synchronous memory) passes all regression targets, random co-simulation and the applicable upstream `riscv-tests` in simulation. The current certification tests also pass. The older `riscv-arch-test` v2.7.4 tables are from the RTL before the synchronous-memory rework, and the FPGA measurements are from commit `ae7516d`; neither has been repeated on the current RTL (`ea5b8c7`).  
+**Status:** the current RTL (synchronous memory) passes all regression targets, random co-simulation and the applicable upstream `riscv-tests` in simulation. The current certification tests also pass. The older `riscv-arch-test` v2.7.4 tables are from the RTL before the synchronous-memory rework. The FPGA measurements are from the current RTL (`ea5b8c7`).  
 
 ---
 
@@ -92,7 +92,7 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
-Measured on a Digilent Arty A7-100T at 110 MHz (RTL commit `ae7516d`), code and data in on-chip block RAM, GCC 14.2.0.
+Measured on a Digilent Arty A7-100T at 110 MHz (RTL commit `ea5b8c7`), code and data in on-chip block RAM, GCC 14.2.0.
 
 | Benchmark | Per MHz | At 110 MHz | Previous RTL, at 32 MHz |
 | :--- | :---: | :---: | :---: |
@@ -144,17 +144,17 @@ Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](f
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
 
-> Core alone, from the 110 MHz implementation of the benchmark design. RTL commit `ae7516d`.
+> Core alone, from the 110 MHz implementation of the benchmark design. RTL commit `ea5b8c7`.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
 | Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **6,311** | 6,051 Logic, 260 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **2,573** | Dedicated sequential registers | **PASS** |
+| **Slice LUTs** | **6,511** | 6,251 Logic, 260 Memory LUTs / LUTRAM | **PASS** |
+| **Flip-Flops (Registers)** | **2,582** | Dedicated sequential registers | **PASS** |
 | **DSP Slices (DSP48E1)** | **6** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
 | **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **10.0%** | Percentage of available Artix-7 100T resources | **PASS** |
+| **Total LUT Utilization** | **10.3%** | Percentage of available Artix-7 100T resources | **PASS** |
 
 ---
 
