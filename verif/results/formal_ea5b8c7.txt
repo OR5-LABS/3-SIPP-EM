@@ -16,7 +16,7 @@ port, not of the core. It also replaces the arithmetic of multiply and divide by
 alternative operations. With the formal option off the copy is identical to the RTL.
 
 Not covered: the arithmetic of multiply and divide; atomics; CSR contents; the custom-0 instructions
-and the matrix accumulator; the debug unit; the compact configuration (COMPACT=1).
+and the matrix accumulator; the debug unit; the compact configuration (COMPACT=1): see formal_compact.txt.
 
 Two divides in a row, the second at the checked cycle, are reachable at this depth.
 Harness: 5-SIPP-ESR repository, verif/formal.

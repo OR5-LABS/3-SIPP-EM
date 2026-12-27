@@ -24,6 +24,7 @@ Every test run on the present core. "Formal" means that the checked property hol
 | int8 32x32 matrix product with `PDOTA`, `POPA` and plain RV32IM code | simulation | same result; 21,977, 15,934 and 153,934 cycles |  |
 | `riscv-formal`: consistency, instructions, `liveness` | formal | 78 of 78 within 10 cycles (24 for `liveness`) | [formal_ea5b8c7.txt](verif/results/formal_ea5b8c7.txt) |
 | Present default RTL equals the formally checked commit | formal | 15,296 of 15,296 points proven |  |
+| Planted bug, same formal check | formal | found; the unmodified core passes | |
 | CoreMark and Dhrystone at 110 MHz | board | validated | [results](fpga/arty_bench/results/) |
 | **Compact configuration** |  |  |  |
 | RISC-V architecture tests | simulation | 145 of 145 |  |
@@ -32,6 +33,7 @@ Every test run on the present core. "Formal" means that the checked property hol
 | Upstream `riscv-tests` | simulation | 76 of 78 |  |
 | Divider unit against C arithmetic | simulation | 4,000,676 divides, 0 wrong |  |
 | Default configuration unchanged by the compact option | netlist comparison | 2,807 end points, 0 different |  |
+| `riscv-formal`: consistency, instructions, `liveness` | formal | 78 of 78 within 10 cycles (24 for `liveness`); divides also at 13 | [formal_compact.txt](verif/results/formal_compact.txt) |
 | Shared atomic comparator, DSP dot products, matrix accumulator | formal | proven for any number of cycles | [formal_compact_units.txt](verif/results/formal_compact_units.txt) |
 | Matrix benchmark | simulation | same result and cycle counts as the default |  |
 | CoreMark and Dhrystone at 110 MHz | board | validated | [compact](fpga/arty_bench/results/compact/) |
