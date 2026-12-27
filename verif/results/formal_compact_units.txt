@@ -1,0 +1,7 @@
+Separate proofs of the shared units, compact configuration, RTL 37b42eb (k-induction, any number of cycles):
+  AMO_SHARE  the result of every atomic operation equals the reference            proven
+  DOT_DSP    the four int8 products equal the reference                          proven
+  ACC_DSP    the matrix accumulator equals the reference (ACC_DSP = 1 and 0)      proven
+  Controls: a wrong comparison (atomics), a wrong operand (products) and a missing clear
+  (accumulator) were planted one at a time; each was found with a trace from reset.
+Divider: 4,000,676 divides of the real unit compared with C, 0 wrong. This is simulation, not a proof.

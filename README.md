@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.74-0969da" alt="CoreMark/MHz"/>
   <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
   <img src="https://img.shields.io/badge/Artix--7-110%20MHz-0969da" alt="Artix-7 clock"/>
-  <img src="https://img.shields.io/badge/Certification-145%2F145-2ea44f" alt="Certification"/>
+  <img src="https://img.shields.io/badge/riscv--arch--test-145%2F145-2ea44f" alt="riscv-arch-test"/>
   <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
 </p>
 
@@ -43,7 +43,7 @@
 ## Features
 
 - **3-Stage In-Order Pipeline:** `F → X → W` with X-result bypassing; dot-product and matrix units work in W on bypassed operands, so accumulations chain every cycle
-- **Full Standard Extension Coverage:** Complete support for `I` (base integer), `M` (hardware multiply/divide), `A` (atomics), `C` (16-bit compressed instructions), and `Zicsr` (CSR access)
+- **Standard extensions:** `I` (base integer), `M` (hardware multiply/divide), `A` (atomics), `C` (16-bit compressed instructions), and `Zicsr` (CSR access)
 - **Fused Dot-Product & Matrix-Tile Acceleration:** In-pipeline `PDOT`/`PDOTA` (4-lane int8), `PDOT16`/`PDOT16A` (2-lane int16), and `POPA`/`ACCRD`/`ACCCLR` (4×4 int32 matrix-tile outer-product accumulator)
 - **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware via multi-beat bus sequencing without raising exceptions; misaligned atomics trap, as the specification requires
 - **RISC-V Debug & RVFI:** Integrated DMI debug support (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace
@@ -87,7 +87,7 @@ The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
 
 | Method | Result |
 | :--- | :--- |
-| RISC-V certification tests (`riscv-arch-test`, Sail reference) | **145 / 145** |
+| RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **145 / 145** |
 | Random-instruction lockstep against a reference model | 2.4 million instructions, 0 mismatches |
 | Bounded formal verification (`riscv-formal`, default configuration) | **78 / 78** checks |
 | Upstream `riscv-tests` | 76 / 78 |
@@ -157,7 +157,7 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 ├── run_matmul.sh               matrix-tile engine verification driver
 ├── run_negative.sh             meta-test runner for negative controls
 ├── run_tests.sh                regression runner (checks against tests/expected.txt)
-├── tests.md                    comprehensive verification & test report
+├── tests.md                    verification and test report
 ├── rtl/
 │   ├── three_sipp_fetch.sv     fetch, branch prediction, compressed-instruction alignment
 │   ├── three_sipp_div.sv       iterative divider
