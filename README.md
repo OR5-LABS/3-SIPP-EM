@@ -42,12 +42,10 @@
 
 ## Features
 
-- **3-Stage In-Order Pipeline:** `F → X → W` with X-result bypassing; dot-product and matrix units work in W on bypassed operands, so accumulations chain every cycle
-- **Standard extensions:** `I` (base integer), `M` (hardware multiply/divide), `A` (atomics), `C` (16-bit compressed instructions), and `Zicsr` (CSR access)
-- **Fused Dot-Product & Matrix-Tile Acceleration:** In-pipeline `PDOT`/`PDOTA` (4-lane int8), `PDOT16`/`PDOT16A` (2-lane int16), and `POPA`/`ACCRD`/`ACCCLR` (4×4 int32 matrix-tile outer-product accumulator)
-- **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware via multi-beat bus sequencing without raising exceptions; misaligned atomics trap, as the specification requires
-- **RISC-V Debug & RVFI:** Integrated DMI debug support (halt, abstract GPR read/write, resume) and RISC-V Formal Interface (RVFI) retirement trace
-- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator and run on the Digilent Arty A7-100T
+- **Back-to-back accumulation:** the dot-product and matrix units work in the last stage on forwarded operands, so accumulations chain every cycle
+- **Misaligned loads and stores** complete in hardware as two memory accesses, without a trap; misaligned atomics trap, as the specification requires
+- **Verification port:** RISC-V Formal Interface (RVFI) retirement trace
+- **Plain SystemVerilog** without proprietary IP
 
 ---
 
@@ -77,7 +75,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | DSP blocks | 6 | 26 |
 | Block RAM | 0 | 0 |
 
-The compact configuration has its own guide: [docs/compact.md](docs/compact.md). The compact configuration maps the matrix and dot-product arithmetic to DSP blocks; the accelerators take the same number of cycles in both configurations.
+The compact configuration has its own guide: [docs/compact.md](docs/compact.md). It maps the matrix and dot-product arithmetic to DSP blocks; the accelerators take the same number of cycles in both configurations.
 
 **Accelerator speed-up** (int8 matrix product, simulation): 153,934 cycles with RV32IM code, 21,977 with `PDOTA` (**7.0×**), 15,934 with `POPA` (**9.7×**).
 
@@ -105,30 +103,13 @@ The full test report, with the versions, configurations and logs behind each res
 | **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
 | **Python** | 3.10 or later | Hex image conversion |
 | **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
-| **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Digilent Arty A7-100T (xc7a100tcsg324-1) |
+| **Vivado** | 2023.2 *(optional)* | FPGA builds |
 
 Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ---
 
 ## Build & Test
-
-A single top-level **Makefile** covers the most common workflows. For fine-grained control every action is also available directly through the shell runners.
-
-### Makefile targets
-
-```bash
-make              # compile RTL + run self-checking smoke test
-make debug        # RISC-V Debug Module verification
-make directed     # directed tests, including halt/resume stress
-make rvfi         # RISC-V Formal Interface trace self-check
-make matmul       # 4x4 int8 matrix-tile outer-product accumulate test
-make test         # full regression battery checked against tests/expected.txt
-make clean        # remove simulation and build artifacts
-make help         # list all targets
-```
-
-### All shell actions
 
 ```bash
 ./build.sh            # smoke test: ALU, dot-product instructions, CSRs
@@ -140,9 +121,9 @@ make help         # list all targets
 ./run_tests.sh        # full regression battery checked against tests/expected.txt
 ```
 
-Every action exits non-zero if the testbench reports `FAIL`, `TIMEOUT`, `MISMATCH`, or does not print its `PASS` verdict.
+`make` runs the smoke test; `make help` lists the shortcuts for the other scripts.
 
-For in depth results and per-test details: **[tests.md](tests.md)**.
+Every script exits non-zero unless the test prints its `PASS` verdict.
 
 ---
 
@@ -150,14 +131,6 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 
 ```
 3-SIPP-EM/
-├── Makefile                    top-level build & test entry point
-├── build.sh                    Verilator smoke build & test driver
-├── run_debug.sh                Debug-Module verification driver
-├── run_rvfi.sh                 RVFI retirement verification driver
-├── run_matmul.sh               matrix-tile engine verification driver
-├── run_negative.sh             meta-test runner for negative controls
-├── run_tests.sh                regression runner (checks against tests/expected.txt)
-├── tests.md                    verification and test report
 ├── rtl/
 │   ├── three_sipp_fetch.sv     fetch, branch prediction, compressed-instruction alignment
 │   ├── three_sipp_div.sv       iterative divider
