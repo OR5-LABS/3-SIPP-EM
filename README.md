@@ -50,6 +50,16 @@ Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-
 | **Core** (`RV32IMAC_Zicsr` + ML, M-mode) | 6,511 | 2,582 | 0 | 6 |
 | Whole benchmark design (core, 96 KB RAM, UART) | 6,569 | 2,717 | 24 | 6 |
 
+**Compact configuration** (`COMPACT=1`, same instructions and interfaces), measured on the same board (RTL commit `3cdbb26`, WNS +0.079 ns):
+
+| | Default, 110 MHz | Compact, 110 MHz |
+| :--- | :---: | :---: |
+| Core LUTs / registers / DSP | 6,511 / 2,582 / 6 | **3,475** / 1,536 / 26 |
+| CoreMark/MHz, `rv32im` | 3.735 | 3.735 (410.9 CoreMark) |
+| DMIPS/MHz | 1.725 | 1.709 (188.0 DMIPS) |
+
+Part of the saving comes from moving the machine-learning arithmetic into DSP blocks; the accelerator cycle counts are the same as in the default core. Logs: [fpga/arty_bench/results/compact/](fpga/arty_bench/results/compact/). Details: [docs/compact.md](docs/compact.md).
+
 ---
 
 ## Benchmark Metrics
@@ -83,7 +93,7 @@ RTL commit `ea5b8c7`. All tests are simulations except the last line.
 
 Certification tests: `riscv-arch-test` `ff048d2` with expected results from the Sail model 0.17.1; only what the core declares is selected. The lockstep model is an independent instruction-set simulator written for this project. Failing `riscv-tests` need features the configuration does not have; each is listed in [tests.md](tests.md).
 
-Not covered: the certification suite has no tests for the custom instructions or the debug unit, and its 12 interrupt tests show nothing here because the core has no interrupt inputs. Formal checks with `riscv-formal` are in progress and not counted here. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
+The compact configuration (`3cdbb26`) passed the same tests: certification 145 of 145, 2,400,000 lockstep instructions, `riscv-tests` 76 of 78, all scripts, the matrix benchmark, and the board at 110 MHz. Not covered: the certification suite has no tests for the custom instructions or the debug unit, and its 12 interrupt tests show nothing here because the core has no interrupt inputs. Formal checks with `riscv-formal` are in progress and not counted here. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
 
 ---
 

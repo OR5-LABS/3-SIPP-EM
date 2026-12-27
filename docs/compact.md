@@ -16,7 +16,18 @@ Part of the saving moves logic into DSP blocks: compact uses 26 of them, the def
 | 32x32 int8 matrix multiply, `PDOTA`, simulation | 21,977 cycles | 21,977 cycles |
 | 32x32 int8 matrix multiply, `POPA`, simulation | 15,934 cycles | 15,934 cycles |
 
-The compact core has not been measured on the board yet; the default has (see `README.md`).
+
+## On the board
+
+Arty A7-100T (-1), full-effort build of commit `3cdbb26`, timing met at 110 MHz (WNS +0.079 ns). Logs: [fpga/arty_bench/results/compact/](../fpga/arty_bench/results/compact/).
+
+| | Default, 110 MHz | Compact, 110 MHz |
+| :--- | :---: | :---: |
+| Core LUTs / registers / DSP | 6,511 / 2,582 / 6 | **3,475** / 1,536 / 26 |
+| CoreMark/MHz, `rv32im` | 3.735 | 3.735 (410.9 CoreMark) |
+| DMIPS/MHz | 1.725 | 1.709 (188.0 DMIPS) |
+
+Part of the saving comes from moving the machine-learning arithmetic into DSP blocks; the accelerator cycle counts are the same as in the default core. With compressed code (`rv32imac`): 3.592 CoreMark/MHz.
 
 ## What changes
 
