@@ -33,8 +33,8 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `build.sh` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
 | `run_debug.sh` | **RISC-V Debug Module Run-Control** | In-system debug: halt, abstract GPR read/write, memory access, resume, plus negative error handling. | 2 PASS line(s) | `0` | **PASS** |
-| `run_matmul.sh` | **Automated Hardware Regression Target** | Simulation verification target | 2 PASS line(s) | `0` | **PASS** |
-| `run_negative.sh` | **Automated Hardware Regression Target** | Simulation verification target | 1 PASS line(s), 3 negative-control FAIL line(s) caught | `0` | **PASS** |
+| `run_matmul.sh` | **Matrix multiply** | 4x4 int8 matrix product with the matrix instructions; all 16 results compared with a stored reference | 2 PASS line(s) | `0` | **PASS** |
+| `run_negative.sh` | **Negative controls** | Programs made to fail on purpose must be reported as failures | 1 PASS line(s), 3 negative-control FAIL line(s) caught | `0` | **PASS** |
 | `run_rvfi.sh` | **Formal Interface Monitor** | Step-by-step validation of architectural retirement state conforming to the RVFI specification. | 2 PASS line(s) | `0` | **PASS** |
 | `run_directed.sh` | **Directed tests** | One program per defect found by random co-simulation, certification or review | 11 PASS line(s) | `0` | **PASS** |
 
