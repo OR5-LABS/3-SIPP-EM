@@ -17,6 +17,7 @@ rv32i/Zicsr                  6/6
 rv32i/Zifencei               1/1
 rv32i/Zmmul                  4/4
 TOTAL 145/145 passed
+Selection checked: 145 selected, compiled and run; no vector (V, Zv*) test is among them.
 No interrupt is taken in any of the 12 Interrupts tests on this core, so they show nothing about
 interrupts. The custom-0 instructions and the debug unit have no tests in this suite.
 
