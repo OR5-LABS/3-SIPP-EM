@@ -27,7 +27,7 @@ Arty A7-100T (-1), full-effort build of commit `3cdbb26`, timing met at 110 MHz 
 | CoreMark/MHz, `rv32im` | 3.735 | 3.735 (410.9 CoreMark) |
 | DMIPS/MHz | 1.725 | 1.709 (188.0 DMIPS) |
 
-Part of the saving comes from moving the machine-learning arithmetic into DSP blocks; the accelerator cycle counts are the same as in the default core. With compressed code (`rv32imac`): 3.592 CoreMark/MHz.
+Most of the saving comes from moving the machine-learning arithmetic into 20 more DSP blocks (without them the compact core takes 5,814 LUTs in synthesis); the accelerator cycle counts are the same as in the default core. With compressed code (`rv32imac`): 3.592 CoreMark/MHz.
 
 ## What changes
 

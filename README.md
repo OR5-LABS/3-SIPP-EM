@@ -58,7 +58,7 @@ Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-
 | CoreMark/MHz, `rv32im` | 3.735 | 3.735 (410.9 CoreMark) |
 | DMIPS/MHz | 1.725 | 1.709 (188.0 DMIPS) |
 
-Part of the saving comes from moving the machine-learning arithmetic into DSP blocks; the accelerator cycle counts are the same as in the default core. Logs: [fpga/arty_bench/results/compact/](fpga/arty_bench/results/compact/). Details: [docs/compact.md](docs/compact.md).
+Most of the saving comes from moving the machine-learning arithmetic into 20 more DSP blocks (without them the compact core takes 5,814 LUTs in synthesis); the accelerator cycle counts are the same as in the default core. Logs: [fpga/arty_bench/results/compact/](fpga/arty_bench/results/compact/). Details: [docs/compact.md](docs/compact.md).
 
 ---
 
