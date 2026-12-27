@@ -85,6 +85,7 @@ RTL commit `ea5b8c7`. All tests are simulations except the last line.
 | Test | Result |
 | :--- | :--- |
 | RISC-V certification tests | **145 of 145** |
+| Bounded formal checks (`riscv-formal`), default configuration | 78 of 78; no counterexample within 10 cycles from reset (24 for `liveness`) |
 | Random programs in lockstep with an instruction-set model | 2,400,000 instructions, 0 mismatches, 15,448 debug halts included |
 | Upstream `riscv-tests` | 76 of 78 |
 | Repository scripts (smoke, debug, directed, matrix, trace, negative controls) | 6 of 6 pass |

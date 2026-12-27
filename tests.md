@@ -44,6 +44,10 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 **Current RTL** (synchronous memory), upstream `riscv-tests` commit `d11abcf` in Verilator: 76 of 78 pass. The other two need features this core does not have: `rv32mi/breakpoint` (trigger CSRs) and `rv32mi/pmpaddr` (it assumes PMP). `rv32mi/csr`, `rv32mi/instret_overflow` and `rv32mi/zicntr`, skipped for the previous RTL, now pass.
 
+### Bounded formal checks (riscv-formal `c992aa6`)
+
+RTL commit `ea5b8c7`: **78 of 78 checks pass**, no counterexample within 10 cycles from reset (24 for `liveness`), for any program and any memory contents. This is not an unbounded proof. The default configuration of the present RTL is formally equivalent to that commit. Not covered: multiply and divide arithmetic, atomics, CSR contents, the custom instructions and the compact configuration. Details: [verif/results/formal_ea5b8c7.txt](verif/results/formal_ea5b8c7.txt).
+
 ### Certification tests (riscv-arch-test `ff048d2`, Sail 0.17.1)
 
 Current RTL (commit `ea5b8c7`), simulation: **145 of 145 pass**. No interrupt is taken in the 12 interrupt tests among them, because this core has no interrupt inputs, so they show nothing about interrupts. The run before it (`634e1eb`, [143 of 145](verif/results/certification_634e1eb.txt)) found `mie` bits that were writable although the interrupts do not exist; they now read 0. All final checks on this RTL: [verif/results/final_ea5b8c7.txt](verif/results/final_ea5b8c7.txt).
