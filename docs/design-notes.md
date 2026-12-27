@@ -27,6 +27,7 @@ The family's AI/ML core: fused int8 dot-product instructions for quantised infer
 - CSR instructions take three cycles in X. Counters and trap CSRs are updated one cycle after the instruction leaves X; no instruction can observe the difference.
 - Fused signed dot product: rs1 and rs2 each pack four signed 8-bit lanes.
 - Matrix-multiply test (`run_matmul.sh`).
+- `COMPACT=1` builds a smaller version with the same instructions; see `compact.md`.
 
 ## Build and test
 

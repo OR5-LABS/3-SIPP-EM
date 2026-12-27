@@ -29,7 +29,18 @@ module three_sipp_em_core
   parameter logic [XLEN-1:0] RESET_PC    = 32'h0000_0000,
   parameter bit              BPRED       = 1'b1,
   parameter int unsigned     BHT_BITS    = 8,
-  parameter int unsigned     BTB_BITS    = 7
+  parameter int unsigned     BTB_BITS    = 7,
+  // COMPACT=1 selects the small version of every unit below; same instructions, fewer LUTs.
+  // Each can also be set alone (see three_sipp_fetch and three_sipp_div).
+  parameter bit              COMPACT     = 1'b0,
+  parameter int unsigned     BTB_TAG     = COMPACT ? 10 : 0,
+  parameter int unsigned     BTB_TGT     = COMPACT ? 16 : 0,
+  parameter bit              BTB_VRAM    = COMPACT,
+  parameter bit              DIV_ALIGN   = !COMPACT,
+  parameter bit              DIV_STEP2   = !COMPACT,
+  parameter bit              AMO_SHARE   = COMPACT, // one comparator for AMOMIN/MAX(U)
+  parameter bit              DOT_DSP     = COMPACT, // int8 products of PDOT in 4 DSP blocks
+  parameter bit              ACC_DSP     = COMPACT  // matrix unit: 16 DSP blocks, each multiply + accumulate
 )(
   input  logic              clk,
   input  logic              rst,
@@ -106,7 +117,8 @@ module three_sipp_em_core
   logic [XLEN-1:0] upd_target, x_seq;
 
   three_sipp_fetch #(.RESET_PC(RESET_PC), .RVC(1'b1), .BPRED(BPRED),
-                     .BHT_BITS(BHT_BITS), .BTB_BITS(BTB_BITS)) u_fetch (
+                     .BHT_BITS(BHT_BITS), .BTB_BITS(BTB_BITS),
+                     .BTB_TAG(BTB_TAG), .BTB_TGT(BTB_TGT), .BTB_VRAM(BTB_VRAM)) u_fetch (
     .clk, .rst, .imem_addr, .imem_rdata,
     .hold(x_stall), .freeze(dbg_freeze), .rdr(rdr_q), .rdr_tgt(rdr_tgt_q), .f_pc,
     .x_valid(fx_valid), .x_pc, .x_instr, .x_comp, .x_csr_ok, .x_ptaken, .x_ptarget,
@@ -278,7 +290,7 @@ module three_sipp_em_core
   // ---- divider --------------------------------------------------------------
   logic            div_start, div_busy, div_done;
   logic [XLEN-1:0] div_result;
-  three_sipp_div u_div (.clk, .rst, .start(div_start), .is_signed(!funct3[0]), .is_rem(funct3[1]),
+  three_sipp_div #(.ALIGN(DIV_ALIGN), .STEP2(DIV_STEP2)) u_div (.clk, .rst, .start(div_start), .is_signed(!funct3[0]), .is_rem(funct3[1]),
     .a(op1), .b(op2), .busy(div_busy), .done(div_done), .result(div_result));
   wire x_div = x_v && is_div;
   logic div_run;                       // the divide in X has been started
@@ -494,7 +506,10 @@ module three_sipp_em_core
   end
 
   logic [XLEN-1:0] amo_res;
-  always_comb unique case (w_amo_f5)
+  // AMO_SHARE: w0 < rs2, signed unless funct5[3]; MAX (funct5[2]) takes the other one
+  wire amo_lt   = {w0_q[31] ^ !w_amo_f5[3], w0_q[30:0]} < {w_opb[31] ^ !w_amo_f5[3], w_opb[30:0]};
+  always_comb if (AMO_SHARE && w_amo_f5[4]) amo_res = (amo_lt ^ w_amo_f5[2]) ? w0_q : w_opb;
+  else unique case (w_amo_f5)
     5'b00000: amo_res = w0_q + w_opb;
     5'b00100: amo_res = w0_q ^ w_opb;
     5'b01100: amo_res = w0_q & w_opb;
@@ -547,7 +562,15 @@ module three_sipp_em_core
   logic signed [16:0] s01, s23;                    // int8 products, added in pairs
   (* use_dsp = "yes" *) logic signed [31:0] q0, q1;   // int16 products
   wire                dot16 = w_f3[1];
-  always_comb for (int i = 0; i < 4; i++) p8[i] = $signed(wa[8*i +: 8]) * $signed(wb[8*i +: 8]);
+  wire signed [15:0]  p8d [0:3];                   // DOT_DSP: the same products in DSP blocks
+  generate if (DOT_DSP) begin : g_dot
+    for (genvar gi = 0; gi < 4; gi++) begin : r
+      (* use_dsp = "yes" *) wire signed [15:0] m = $signed(wa[8*gi +: 8]) * $signed(wb[8*gi +: 8]);
+      assign p8d[gi] = m;
+    end
+  end endgenerate
+  always_comb for (int i = 0; i < 4; i++)
+    p8[i] = DOT_DSP ? p8d[i] : $signed(wa[8*i +: 8]) * $signed(wb[8*i +: 8]);
   always_ff @(posedge clk) begin
     b_slow <= w_slow2 && !rst;
     b_unit <= w_done && w_custom && !w_trap && !rst;
@@ -568,13 +591,30 @@ module three_sipp_em_core
   logic [XLEN-1:0] acc [0:15];
   integer ai;
   initial for (ai = 0; ai < 16; ai = ai + 1) acc[ai] = '0;
-  always_ff @(posedge clk) if (b_unit) begin
+  // ACC_DSP: the same registers inside DSP blocks (product register, then accumulator)
+  wire [XLEN-1:0] acc_dq [0:15];
+  generate if (ACC_DSP) begin : g_acc
+    wire acc_clr = b_unit && (b_f3 == 3'd6), acc_en = b_unit && (b_f3 == 3'd4);
+    for (genvar gi = 0; gi < 4; gi++) begin : r
+      for (genvar gj = 0; gj < 4; gj++) begin : c
+        logic signed [15:0] m = '0;
+        (* use_dsp = "yes" *) logic signed [31:0] p = '0;
+        always_ff @(posedge clk) begin
+          m <= $signed(wa[8*gi +: 8]) * $signed(wb[8*gj +: 8]);
+          if (acc_clr)     p <= '0;
+          else if (acc_en) p <= p + 32'(m);
+        end
+        assign acc_dq[4*gi+gj] = p;
+      end
+    end
+  end endgenerate
+  always_ff @(posedge clk) if (b_unit && !ACC_DSP) begin
     for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++)
       if (b_f3 == 3'd4)      acc[4*i+j] <= acc[4*i+j] + 32'(b_op[i][j]);
       else if (b_f3 == 3'd6) acc[4*i+j] <= '0;
   end
   wire [XLEN-1:0] b_dot = (q0 | 32'(s01)) + (q1 | 32'(s23)) + (b_late3 ? b_last : b_opc);
-  assign b_res  = !b_slow ? b_val : b_f3[2] ? acc[b_ix] : b_dot;
+  assign b_res  = !b_slow ? b_val : b_f3[2] ? (ACC_DSP ? acc_dq[b_ix] : acc[b_ix]) : b_dot;
 
   // ==========================================================================
   // W : writeback and retirement
