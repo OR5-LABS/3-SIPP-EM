@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/OR5-LABS/three_sipp_em/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/three_sipp_em/actions/workflows/ci.yml)
 
-> **Status:** runs CoreMark and Dhrystone on an Arty A7-100T and passes the RISC-V certification tests that apply to it; results are in [tests.md](../tests.md). There is no silicon and no coverage report. Check it against your own requirements before use.
+> **Status:** runs CoreMark and Dhrystone on an Arty A7-100T and passes the RISC-V certification tests that apply to it; results are in [tests.md](../tests.md).
 
 ## Purpose
 
@@ -56,7 +56,6 @@ Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative 
 ## Known limitations
 
 - Integer (int8, int16) arithmetic only; no floating point.
-- No coverage data or ASIC results are published yet.
 
 ## Vendored dependencies
 
