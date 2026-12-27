@@ -17,7 +17,10 @@ module three_sipp_esr_csr
       (32'b01 << 30) | (1 << 8) /*I*/ | (1 << 12) /*M*/,
   // Security options (default OFF -> M-mode-only cores are byte-identical):
   parameter bit U_MODE      = 1'b0,   // add User privilege mode + misa[U]
-  parameter int PMP_REGIONS = 0       // number of PMP regions (0 = no PMP)
+  parameter int PMP_REGIONS = 0,      // number of PMP regions (0 = no PMP)
+  // Writable mie bits: MEIE (11), MTIE (7), MSIE (3). A core without an interrupt input
+  // must clear its bit here: the enable of an unimplemented interrupt is read-only zero.
+  parameter logic [31:0] MIE_MASK = 32'h0000_0888
 )(
   input  logic              clk,
   input  logic              rst,
@@ -261,7 +264,7 @@ module three_sipp_esr_csr
             if (csr_wdata[12:11] == 2'b01 || csr_wdata[12:11] == 2'b10)
               mstatus[12:11] <= mstatus[12:11];
           end
-          CSR_MIE      : mie      <= csr_wdata & 32'h0000_0888;   // MEIE, MTIE, MSIE
+          CSR_MIE      : mie      <= csr_wdata & MIE_MASK;
           CSR_MTVEC    : mtvec    <= {csr_wdata[31:2], 2'b00};      // direct mode only
           CSR_MSCRATCH : mscratch <= csr_wdata;
           CSR_MEPC     : mepc     <= {csr_wdata[31:1], 1'b0};       // IALIGN = 16

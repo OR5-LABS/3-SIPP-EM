@@ -341,7 +341,8 @@ module three_sipp_em_core
   logic [XLEN-1:0] mtvec_val, mret_target;
   three_sipp_esr_csr #(
     .MISA_VAL((32'b01 << 30) | (1 << 0) /*A*/ | (1 << 2) /*C*/ | (1 << 8) /*I*/ |
-              (1 << 12) /*M*/ | (1 << 23) /*X*/)
+              (1 << 12) /*M*/ | (1 << 23) /*X*/),
+    .MIE_MASK(32'h0)                   // no interrupt inputs
   ) u_csr (
     .clk, .rst, .csr_addr(csr_num), .csr_rdata(csr_rnow),
     .csr_we(x_commit && csr_wen), .csr_wdata,
