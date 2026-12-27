@@ -67,7 +67,7 @@ Tests skipped by the test harness represent documented microarchitectural design
 
 ### Certification tests (riscv-arch-test `ff048d2`, Sail 0.17.1)
 
-Current RTL (commit `634e1eb`), simulation: **143 of 145 pass**. Both failures have one cause: the `mie` enable bits are writable although the core has no interrupt inputs, where the specification asks for read-only zeros. The 12 interrupt tests among the passes take no interrupt on this core. Details: [verif/results/certification_634e1eb.txt](verif/results/certification_634e1eb.txt).
+Current RTL (commit `ea5b8c7`), simulation: **145 of 145 pass**. No interrupt is taken in the 12 interrupt tests among them, because this core has no interrupt inputs, so they show nothing about interrupts. The run before it (`634e1eb`, [143 of 145](verif/results/certification_634e1eb.txt)) found `mie` bits that were writable although the interrupts do not exist; they now read 0. All final checks on this RTL: [verif/results/final_ea5b8c7.txt](verif/results/final_ea5b8c7.txt).
 
 ### riscv-arch-test (v2.7.4)
 

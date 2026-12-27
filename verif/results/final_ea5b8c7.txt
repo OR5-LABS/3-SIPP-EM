@@ -1,0 +1,37 @@
+Final checks, 3-SIPP-EM, all in simulation
+RTL: commit ea5b8c7, hash 4352907de01bb601. It differs from ae7516d only in mie, which now reads 0
+because this core has no interrupt inputs. Simulator: Verilator 5.036. Test programs other than the
+certification tests: GCC 14.2.0.
+
+Certification tests (riscv-arch-test ff048d2, Sail RISC-V model 0.17.1, GCC 15.2.0-1)
+priv/Exceptions              7/7
+priv/Interrupts              12/12
+priv/Sm                      29/29
+rv32i/I                      39/39
+rv32i/M                      8/8
+rv32i/Zaamo                  9/9
+rv32i/Zalrsc                 2/2
+rv32i/Zca                    26/26
+rv32i/Zicntr                 2/2
+rv32i/Zicsr                  6/6
+rv32i/Zifencei               1/1
+rv32i/Zmmul                  4/4
+TOTAL 145/145 passed
+No interrupt is taken in any of the 12 Interrupts tests on this core, so they show nothing about
+interrupts. The custom-0 instructions and the debug unit have no tests in this suite.
+
+Random lockstep against an independent instruction-set model
+  seeds 700000..700999:  2,000,000 instructions matched, 30,929 traps, 0 mismatches
+  seeds 800000..800199:    400,000 instructions matched, 6,238 traps, 15,448 debug halts, 0 mismatches
+  The model expects mie = 0. Control: a model with writable mie bits reports a mismatch.
+  The model has a timer interrupt, but this core has no input for it: none was taken.
+
+riscv-tests: 76 of 78 pass (rv32ui, rv32um, rv32ua, rv32uc, rv32mi)
+  FAIL rv32mi/breakpoint   needs trigger CSRs, which this core does not have
+  FAIL rv32mi/pmpaddr      assumes physical memory protection, which this core does not have
+
+Repository test scripts (run_tests.sh): 6 of 6 pass
+  build.sh run_debug.sh run_matmul.sh run_negative.sh run_rvfi.sh run_directed.sh
+
+Accelerator benchmark, int8 32x32 matrix multiply: PASS, result hash 1186966129
+  scalar 153,934 cycles, PDOTA 21,977, POPA 15,934: the same as before the change
