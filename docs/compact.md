@@ -56,6 +56,12 @@ Synthesis only (Vivado 2023.2, `arty_top` at 100 MHz, LUTs of the core), scores 
 | Setting | LUTs | Divider | DSP | DMIPS/MHz | CoreMark/MHz |
 |---|---|---|---|---|---|
 | Default | 6,428 | 431 | 6 | 1.724 | 3.734 |
+| `BTB_VRAM=1, BTB_TAG=10, BTB_TGT=16` | 5,988 | 431 | 6 | - | - |
+| `DIV_ALIGN=0, DIV_STEP2=0` | 6,239 | 256 | 6 | - | - |
+| `AMO_SHARE=1` | 6,329 | 430 | 6 | - | - |
+| `DOT_DSP=1` | 5,854 | 432 | 16 | - | - |
+| `ACC_DSP=1` | 4,420 | 431 | 22 | - | - |
+| `COMPACT=1, ACC_DSP=0, DOT_DSP=0` (no extra DSP blocks) | 5,814 | 256 | 6 | - | - |
 | **`COMPACT=1`** | **3,497** | 256 | 26 | 1.709 | 3.734 |
 
 ## Checks
