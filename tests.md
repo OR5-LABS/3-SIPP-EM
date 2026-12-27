@@ -128,7 +128,7 @@ Code and data run from on-chip block RAM. To reproduce, see [fpga/arty_bench/](f
 | **LR, SC** | 1 cycle | result available like a load's |
 | **AMO** | 3 cycles | read, write, complete |
 | **Store** | 1 cycle | address, data and byte enables leave X |
-| **Divide, remainder** | 5 to 36 cycles | one quotient bit per cycle from the dividend's top set bit |
+| **Divide, remainder** | up to 20 cycles (design value) | two quotient bits per cycle, dividend aligned to the divisor first |
 | **CSR access** | 1 cycle | read and written in X |
 | **PDOT*, POPA, ACCRD, ACCCLR** | 1 cycle | operands bypassed in W; dependents other than these wait one cycle |
 
