@@ -36,6 +36,7 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | `run_matmul.sh` | **Automated Hardware Regression Target** | Simulation verification target | 2 PASS line(s) | `0` | **PASS** |
 | `run_negative.sh` | **Automated Hardware Regression Target** | Simulation verification target | 1 PASS line(s), 3 negative-control FAIL line(s) caught | `0` | **PASS** |
 | `run_rvfi.sh` | **Formal Interface Monitor** | Step-by-step validation of architectural retirement state conforming to the RVFI specification. | 2 PASS line(s) | `0` | **PASS** |
+| `run_directed.sh` | **Directed tests** | One program per defect found by random co-simulation, certification or review | 11 PASS line(s) | `0` | **PASS** |
 
 ---
 
