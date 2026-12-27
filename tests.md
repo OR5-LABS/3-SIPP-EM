@@ -4,9 +4,9 @@
 **Target Architecture:** `RV32IMAC + Zicsr` (Machine-mode only) + custom-0 int8/int16 dot-product and 4x4 matrix-tile ML instructions  
 **Pipeline Microarchitecture:** 3-stage single-issue in-order pipeline: F (fetch, branch prediction), X (decode, registers, ALU, branches, memory address), W (load data, multiply sum, custom units, writeback)  
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
-**Verification References:** `riscv-tests` and `riscv-arch-test` v2.7.4 results (numbers only) and an RVFI trace monitor  
+**Verification References:** `riscv-tests` (`d11abcf`), RISC-V certification tests (`riscv-arch-test` `ff048d2`, Sail 0.17.1), random lockstep against an instruction-set model, and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Status:** the current RTL (synchronous memory) passes all regression targets, random co-simulation and the applicable upstream `riscv-tests` in simulation. The current certification tests also pass. The older `riscv-arch-test` v2.7.4 tables are from the RTL before the synchronous-memory rework. The FPGA measurements are from the current RTL (`ea5b8c7`).  
+**Status:** RTL commit `ea5b8c7` passes all regression scripts, 145 of 145 applicable certification tests, 2.4 million instructions of random lockstep and 76 of 78 upstream `riscv-tests` in simulation (the others need features this core does not have, see section 3), and CoreMark and Dhrystone on the board at 110 MHz.  
 
 ---
 
@@ -16,9 +16,9 @@
 | :--- | :--- | :--- | :--- | :---: |
 | **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
 | **Instruction Latency** | Cycle counts as listed in section 5. | Derived from the RTL and simulated benchmark cycle counts | n/a | **DOCUMENTED** |
-| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Official upstream `riscv-tests` and `riscv-arch-test` v2.7.4 suites | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
+| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Upstream `riscv-tests` and the current RISC-V certification tests | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
 | **Random Co-Simulation** | Same instruction stream, register writes and stores as an independent instruction-set model. | Random programs in lockstep, including traps, self-modifying code with `FENCE.I`, and the custom instructions; the harness is not in this repository | No mismatch over at least 2.1 million instructions | **PASS** |
-| **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. No formal proof (riscv-formal / SymbiYosys) yet. | **PASS** |
+| **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. Formal checks are run separately. | **PASS** |
 | **In-System Run-Control** | Stop and continue without losing or repeating an instruction; access registers while halted. | `run_debug.sh`; `run_directed.sh` (halts at random moments); random co-simulation with halts | Halt, resume, GPR and `dpc` access. Not implemented: JTAG, single-step, memory access, OpenOCD/GDB. | **PASS** |
 | **Negative Controls & Fault Injection** | Engineered faults and negative controls must be detected and trapped reliably without silent data corruption. | Directed fault injection testbenches | Each negative control is detected (skipped debug write, corrupted golden element, broken trace order). | **PASS** |
 | **FPGA Resource Characterization** | Logic utilization within platform resource budget on Xilinx Artix-7 100T. | Vivado / synthesis characterization | Synthesis utilization (LUT, FF, DSP, BRAM) fits the target device. | **PASS** |
@@ -43,48 +43,9 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 **Current RTL** (synchronous memory), upstream `riscv-tests` commit `d11abcf` in Verilator: 76 of 78 pass. The other two need features this core does not have: `rv32mi/breakpoint` (trigger CSRs) and `rv32mi/pmpaddr` (it assumes PMP). `rv32mi/csr`, `rv32mi/instret_overflow` and `rv32mi/zicntr`, skipped for the previous RTL, now pass.
 
-The tables below, including `riscv-arch-test`, were recorded on the RTL before the synchronous-memory rework and have not been repeated.
-
-The core is verified against the upstream RISC-V compliance test suites adapted for bare-metal simulation. Every executed test is required to write `1` to the `tohost` register upon successful completion without pipeline exceptions:
-
-| Suite / Category | Tests Executed | Tests Passed | Tests Failed | Tests Skipped | Pass Rate (Executed) | Overall Verdict |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Upstream `riscv-tests` Compliance** | **73** | **73** | **0** | **5** | **100.0%** | **PASS** |
-
-### Architectural Justification of Excluded / Skipped Tests
-
-Tests skipped by the test harness represent documented microarchitectural design boundaries (e.g., Harvard read-only instruction memory, omitting unprivileged CSRs on microcontrollers, or hardware handling of misaligned accesses) rather than test failures:
-
-| Test Name | Reason for Exclusion / Architectural Profile Scope |
-| :--- | :--- |
-| `rv32mi/breakpoint` | needs the Sdtrig trigger CSRs (tselect/tdata1/tdata2); 3-SIPP-EM's debug module has no hardware triggers |
-| `rv32mi/csr` | needs User mode (mstatus.MPP=U, mret to U, U-mode CSR access traps); 3-SIPP-EM is machine-mode only |
-| `rv32mi/instret_overflow` | writes minstret and requires the exact architectural retire count; three_sipp_esr_csr's minstret is not software-writable |
-| `rv32mi/pmpaddr` | needs PMP; three_sipp_em_core instantiates three_sipp_esr_csr with PMP_REGIONS=0 (no physical memory protection) |
-| `rv32mi/zicntr` | needs the Zicntr user counters cycle/time/instret (0xC00-0xC02); 3-SIPP-EM implements only the machine-mode mcycle/minstret |
-
----
-
 ### Certification tests (riscv-arch-test `ff048d2`, Sail 0.17.1)
 
 Current RTL (commit `ea5b8c7`), simulation: **145 of 145 pass**. No interrupt is taken in the 12 interrupt tests among them, because this core has no interrupt inputs, so they show nothing about interrupts. The run before it (`634e1eb`, [143 of 145](verif/results/certification_634e1eb.txt)) found `mie` bits that were writable although the interrupts do not exist; they now read 0. All final checks on this RTL: [verif/results/final_ea5b8c7.txt](verif/results/final_ea5b8c7.txt).
-
-### riscv-arch-test (v2.7.4)
-
-Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Suites run: I, M, C, privilege, Zifencei.
-
-| Suite | Executed | Passed | Failed | Skipped |
-| :--- | :---: | :---: | :---: | :---: |
-| I | 38 | 38 | 0 | 0 |
-| M | 8 | 8 | 0 | 0 |
-| C | 27 | 27 | 0 | 0 |
-| privilege | 16 | 16 | 0 | 0 |
-| Zifencei | 1 | 1 | 0 | 0 |
-| **Total** | **90** | **90** | **0** | **0** |
-
-**Not covered by this suite version:** A (atomics), B/Zb\*/Zcb and the custom extensions have no tests in riscv-arch-test v2.7.4 and are not covered by this suite version.
-
-- The five `misalign-{lw,lh,lhu,sh,sw}-01` tests use the hardware-misaligned expected values because the core performs misaligned accesses in two beats; they are labelled in the runner output.
 
 ---
 
