@@ -27,6 +27,7 @@ module tb_three_sipp_em_halt;
     .retire_instr(), .retire_rd_we(), .retire_rd(), .retire_rd_val(),
     .dbg_req(dreq), .dbg_write(1'b1), .dbg_addr(7'h10), .dbg_wdata(dwd), .dbg_rdata(), .dbg_halted(halted));
   initial begin
+    void'($value$plusargs("SEED=%d", seed));      // another pattern of halts
     if (!$value$plusargs("IMEM=%s", f)) begin $display("no +IMEM"); $finish; end
     for (i = 0; i < 8192; i = i + 1) begin imem[i] = 32'h13; dram[i] = 0; end
     $readmemh(f, imem);
