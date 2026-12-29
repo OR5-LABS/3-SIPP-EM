@@ -21,3 +21,18 @@ python3 verif/act/mkconfig.py $ACT $W/cfg <gcc prefix> <sail_riscv_sim>
 (cd $ACT && CONFIG_FILES=$W/cfg/test_config.yaml WORKDIR=$W/actwork make)
 verif/act/run.sh $W/vt/obj/vtop $W/actwork/sipp-em3/elfs $W/results
 ```
+
+## Random programs against Spike
+
+`spike/` runs random programs on the RTL and on Spike (linked as a library) at the same time. Spike executes
+everything except the custom-0 instructions; those are executed by `emref.h`, written from the instruction list.
+Compared for every instruction: address, encoding, trap, destination register, stored words, the RVFI report,
+`mstatus`, `mie`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mtval`, `minstret` and the matrix accumulator. Differences that
+the specification allows are listed in `core.h`; each is counted and printed.
+
+Needed: Spike `7d673bd` built from source (`$S` source, `$B` build directory).
+
+```bash
+verif/spike/build.sh $S $B $W/spike . ""                  # "-GCOMPACT=1" for the compact configuration
+$W/spike/sim <first seed> <seeds> <instructions per seed>
+```

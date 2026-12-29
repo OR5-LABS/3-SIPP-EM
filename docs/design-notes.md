@@ -24,6 +24,7 @@ The family's AI/ML core: fused int8 dot-product instructions for quantised infer
 - A result register (B) follows W and drives the register-file write, so an instruction retires one cycle after W. ALU results have no use delay (bypassed from W and B); loads and multiplies have one cycle; dot products and `ACCRD` finish in that register and have two cycles of use delay, except into the `rd` operand of a following accumulation, which chains every cycle.
 - Branch predictor: 128-entry two-way BTB, 256-entry gshare, 8-entry return stack. A misprediction costs two cycles.
 - Divider: two quotient bits per cycle after aligning the dividend, so small quotients finish early.
+- Every code that is not an instruction of this core traps, also `ECALL`, `EBREAK`, `MRET` and `WFI` with a non-zero `rd` or `rs1` field and the 16-bit codes of Zcb. `mtval` holds the code.
 - CSR instructions take three cycles in X. Counters and trap CSRs are updated one cycle after the instruction leaves X; no instruction can observe the difference.
 - Fused signed dot product: rs1 and rs2 each pack four signed 8-bit lanes.
 - Matrix-multiply test (`run_matmul.sh`).
@@ -51,7 +52,7 @@ Expected results, checked by `run_tests.sh` (FAIL lines are deliberate negative 
 | `run_matmul.sh` | 0 | 2 | 0 |
 | `run_negative.sh` | 0 | 1 | 3 |
 | `run_rvfi.sh` | 0 | 2 | 0 |
-| `run_directed.sh` | 0 | 11 | 0 |
+| `run_directed.sh` | 0 | 13 | 0 |
 
 ## Known limitations
 

@@ -70,8 +70,8 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | | Default | Compact |
 | :--- | :---: | :---: |
 | Clock (timing met) | 110 MHz | 110 MHz |
-| LUTs | 6,511 | **3,475** |
-| Registers | 2,582 | 1,536 |
+| LUTs | 6,396 | **3,587** |
+| Registers | 2,568 | 1,542 |
 | DSP blocks | 6 | 26 |
 | Block RAM | 0 | 0 |
 
@@ -86,7 +86,7 @@ The compact configuration has its own guide: [docs/compact.md](docs/compact.md).
 | Method | Result |
 | :--- | :--- |
 | RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **145 / 145** |
-| Random-instruction lockstep against a reference model | 2.4 million instructions, 0 mismatches |
+| Random programs compared with Spike and a model of the custom instructions | 28 million instructions, 0 differences |
 | Bounded formal verification (`riscv-formal`) | **78 / 78** checks in each configuration |
 | Upstream `riscv-tests` | 76 / 78 |
 | Regression suite | 6 / 6 scripts |

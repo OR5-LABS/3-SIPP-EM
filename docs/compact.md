@@ -4,6 +4,8 @@
 custom instructions and interfaces. The default, `COMPACT=0`, is the full-speed core.
 Part of the saving moves logic into DSP blocks: compact uses 26 of them, the default 6.
 
+Synthesis and quick builds at commit `3cdbb26`:
+
 | | Default | Compact |
 |---|---|---|
 | Core LUTs, synthesis | 6,428 | **3,497** (-46%) |
@@ -19,11 +21,11 @@ Part of the saving moves logic into DSP blocks: compact uses 26 of them, the def
 
 ## On the board
 
-Arty A7-100T (-1), full-effort build of commit `3cdbb26`, timing met at 110 MHz (WNS +0.079 ns). Logs: [fpga/arty_bench/results/compact/](../fpga/arty_bench/results/compact/).
+Arty A7-100T (-1), full-effort build of commit `65ca4b4`, timing met at 110 MHz (WNS +0.353 ns). Logs: [fpga/arty_bench/results/compact/](../fpga/arty_bench/results/compact/).
 
 | | Default, 110 MHz | Compact, 110 MHz |
 | :--- | :---: | :---: |
-| Core LUTs / registers / DSP | 6,511 / 2,582 / 6 | **3,475** / 1,536 / 26 |
+| Core LUTs / registers / DSP | 6,396 / 2,568 / 6 | **3,587** / 1,542 / 26 |
 | CoreMark/MHz, `rv32im` | 3.735 | 3.735 (410.9 CoreMark) |
 | DMIPS/MHz | 1.725 | 1.709 (188.0 DMIPS) |
 
@@ -66,15 +68,14 @@ Synthesis only (Vivado 2023.2, `arty_top` at 100 MHz, LUTs of the core), scores 
 
 ## Checks
 
-Default (`COMPACT=0`): the synthesised netlist has the same registers, memories, DSP blocks and
+Default (`COMPACT=0`), at commit `3cdbb26`: the synthesised netlist has the same registers, memories, DSP blocks and
 outputs as commit `a2159d2`, each fed by the same logic (10,448 cells, 2,807 end points compared,
 0 different). 400,000 random instructions in lockstep and all repository tests pass.
 
-Compact (`COMPACT=1`), in simulation:
+Compact (`COMPACT=1`), in simulation, at commit `65ca4b4`:
 
-- 2.4 million random instructions in lockstep with an instruction-set model, 400,000 of them with
-  debug halts
-- 1 million more with 2-bit tags and 6-bit targets, which makes false BTB hits frequent
+- 12,500,000 instructions of random programs compared with Spike, 0 differences; 28,045 debug halts
+- at commit `3cdbb26` also 1 million instructions with 2-bit tags and 6-bit targets, which makes false BTB hits frequent
 - riscv-tests 76 of 78, the same two failures as the default (`breakpoint` and `pmpaddr` need
   features this core does not have)
 - certification tests (`verif/`) 145 of 145; all repository tests

@@ -1,0 +1,41 @@
+Verification results, 3-SIPP-EM, all in simulation
+RTL: commit 65ca4b4. Simulator: Verilator 5.036. It differs from 422b069 in decoding only: ECALL, EBREAK, MRET and
+WFI with a non-zero rd or rs1 field and the 16-bit codes of Zcb trap, and mtval holds an illegal 16-bit code.
+
+Certification tests (riscv-arch-test ff048d2, Sail RISC-V model 0.17.1, GCC 15.2.0-1)
+                             default    compact
+priv/Exceptions              7/7        7/7
+priv/Interrupts              12/12      12/12
+priv/Sm                      29/29      29/29
+rv32i/I                      39/39      39/39
+rv32i/M                      8/8        8/8
+rv32i/Zaamo                  9/9        9/9
+rv32i/Zalrsc                 2/2        2/2
+rv32i/Zca                    26/26      26/26
+rv32i/Zicntr                 2/2        2/2
+rv32i/Zicsr                  6/6        6/6
+rv32i/Zifencei               1/1        1/1
+rv32i/Zmmul                  4/4        4/4
+TOTAL                        145/145    145/145
+
+riscv-tests (d11abcf): 76 of 78 pass in both configurations
+  FAIL rv32mi/breakpoint   needs trigger CSRs, which this core does not have
+  FAIL rv32mi/pmpaddr      assumes physical memory protection, which this core does not have
+
+Random programs against Spike 7d673bd (verif/spike), custom-0 instructions against verif/spike/emref.h
+  default, seeds 300000..300624, 300700..301324: 12,500,000 instructions, 620,016 custom-0, 0 differences
+  compact, seeds 400000..400624, 400700..401324: 12,500,000 instructions, 616,687 custom-0, 0 differences
+  default with a target buffer of 8 entries and 2-bit tags, seeds 500000..500299: 3,000,000 instructions, 0 differences
+Not compared: the source register values that the trace port reports for accesses over two words and for atomics.
+
+Planted bugs, one at a time, same programs from seed 1
+  FOUND  SYSTEM instructions with register fields execute   seed 15, instruction 1125: Spike traps, the core does not
+  FOUND  codes of Zcb execute                               seed 1, instruction 417: mtval
+
+Debug halts at random moments (sw/directed/halt_stress): 200 patterns with 28,045 halts in each configuration, 0 failures
+
+Repository test scripts: 6 of 6 in both configurations; default also with Verilator 5.020 and GCC 13.2
+Directed tests undef_system and undef_rvc: fail on 422b069, pass on this RTL
+
+Accelerator benchmark, int8 32x32 matrix multiply: PASS in both configurations, result hash 1186966129
+  scalar 153,934 cycles, PDOTA 21,977, POPA 15,934: as before
