@@ -21,7 +21,7 @@ coremark)
     -lc -lgcc -o $O/a.elf;;
 dhrystone)
   D=$A/sw/dhrystone; F="-O3 -fno-inline $T"
-  $GCC -march=$ARCH -mabi=ilp32 $F -nostartfiles -fno-pic -I$D -DNUMBER_OF_RUNS=${IT:-500000} \
+  $GCC -march=$ARCH -mabi=ilp32 $F -nostartfiles -fno-pic -I$D -DNUMBER_OF_RUNS=${IT:-1000000} \
     -DCOMPILER_FLAGS="\"-march=$ARCH $F\"" -T $D/link.ld $D/start.S $D/dhry_1.c $D/dhry_2.c $D/dhry_port_arty.c -o $O/a.elf;;
 accel)       # kernels with and without the custom instructions (sw/accel/accel.c)
   D=$A/sw/dhrystone; $GCC -march=$ARCH -mabi=ilp32 -O3 -funroll-loops -nostartfiles -fno-pic -I$D -T $D/link.ld \
