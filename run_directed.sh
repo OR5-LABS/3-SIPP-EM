@@ -18,8 +18,8 @@ $VERILATOR -I"$G" -Irtl --top tb_three_sipp_em --Mdir sim/v_directed -o ../tb_di
   || { tail -20 sim/build_directed.log; echo "directed: build FAILED"; exit 1; }
 bad=0
 for t in mepc_bit0 minstret_write csr_illegal undef_base undef_custom hpm_events \
-         amo_misaligned csr_warl csr_unknown mcycle_write; do
-  march=rv32im_zicsr; case $t in amo_misaligned|csr_warl|csr_unknown|mcycle_write) march=rv32imac_zicsr;; esac
+         amo_misaligned csr_warl csr_unknown mcycle_write undef_system undef_rvc; do
+  march=rv32im_zicsr; case $t in amo_misaligned|csr_warl|csr_unknown|mcycle_write|undef_rvc) march=rv32imac_zicsr;; esac
   b=programs/build/dir_$t
   "$TCP-gcc" -march=$march -mabi=ilp32 -nostdlib -nostartfiles -Wl,--no-relax -T shared/sw/link.ld sw/directed/$t.S -o $b.elf
   "$TCP-objcopy" -O binary -j .text $b.elf $b.bin

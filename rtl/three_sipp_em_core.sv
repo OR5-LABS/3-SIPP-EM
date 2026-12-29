@@ -198,7 +198,8 @@ module three_sipp_em_core
       OP_FENCE: begin is_fencei = (funct3 == 3'b001); legal = (funct3[2:1] == 2'b00); end
       OP_SYSTEM: begin
         if (funct3 == 3'b000) begin
-          unique case (x_instr[31:20])
+          if ({rd, rs1} != 10'd0) legal = 1'b0;           // both fields must be zero
+          else unique case (x_instr[31:20])
             12'h000: is_ecall  = 1'b1;
             12'h001: is_ebreak = 1'b1;
             12'h302: is_mret   = 1'b1;
@@ -334,7 +335,7 @@ module three_sipp_em_core
   wire x_exc     = (exc_ill || is_ebreak || is_ecall || amo_mis) && !x_ebrk_dbg;
   wire [3:0]      exc_cause = exc_ill ? CAUSE_ILLEGAL : is_ecall ? CAUSE_ECALL_M :
                               amo_mis ? (is_lr ? 4'd4 : 4'd6) : CAUSE_BREAKPOINT;
-  wire [XLEN-1:0] exc_tval  = exc_ill ? x_instr : is_ecall ? 32'd0 : amo_mis ? op1 : x_pc;   // illegal 16-bit code: 0
+  wire [XLEN-1:0] exc_tval  = exc_ill ? x_instr : is_ecall ? 32'd0 : amo_mis ? op1 : x_pc;   // illegal 16-bit code: the code itself
   wire x_kill    = x_exc || x_ebrk_dbg;
   wire x_commit  = x_go && !x_kill;
   // Trap state and counters are updated one cycle after the instruction left X. Nothing

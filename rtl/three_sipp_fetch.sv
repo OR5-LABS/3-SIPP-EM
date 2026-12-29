@@ -42,7 +42,7 @@ module three_sipp_fetch
   // instruction handed to execute
   output logic              x_valid,
   output logic [XLEN-1:0]   x_pc,
-  output logic [XLEN-1:0]   x_instr,    // expanded to 32 bits; illegal 16-bit code -> 0
+  output logic [XLEN-1:0]   x_instr,    // expanded to 32 bits; a 16-bit code that does not exist as it is
   output logic              x_comp,
   output logic              x_csr_ok,   // bits [31:20] name a CSR this core has
   output logic              x_ptaken,
@@ -126,12 +126,17 @@ module three_sipp_fetch
   end else begin : g_norvc
     assign c_instr32 = 32'd0; assign c_comp = 1'b0; assign c_illegal = 1'b0;
   end endgenerate
+  // 16-bit codes that do not exist here, and those of Zcb, which is not part of this core. They are
+  // passed on unchanged: the two low bits belong to no 32-bit instruction, so execute traps, and
+  // mtval gets the code.
+  wire [15:0] h16  = pc[1] ? imem_rdata[31:16] : imem_rdata[15:0];
+  wire        c_no = c_illegal || (h16[1:0] == 2'b00 && h16[15:13] == 3'b100) || (h16[1:0] == 2'b01 && h16[15:10] == 6'b100111);
   wire lo_comp = RVC && (imem_rdata[1:0]   != 2'b11);
   wire hi_comp = RVC && (imem_rdata[17:16] != 2'b11);
   wire is_comp       = !straddle && (pc[1] ? hi_comp : lo_comp);
   wire need_straddle = RVC && pc[1] && !straddle && !hi_comp;   // only after a jump
   wire [31:0] instr  = straddle ? {imem_rdata[15:0], strad_lo}
-                     : is_comp  ? (c_illegal ? 32'd0 : c_instr32) : imem_rdata;
+                     : is_comp  ? (c_no ? {16'd0, h16} : c_instr32) : imem_rdata;
 
   // CSR address check, decided while the instruction is fetched: execute only sees a
   // register. Unused counters (mhpmcounter7..31 and their selectors) and mimpid,
