@@ -242,22 +242,7 @@ AMD Vivado 2023.2, `xc7a100tcsg324-1`, full build of the benchmark design at RTL
 | Main | 5.036 | 14.2.0 (architecture tests: 15.2.0) | all other tests of this report | as listed |
 | Versions of the GitHub workflow | 5.020 | 13.2 | repository regression, default configuration, commit `a69cfb8` | 6 / 6 scripts |
 
-## 14. Errors found and fixed
-
-| Error | Found or shown by | Fixed in |
-| :--- | :--- | :--- |
-| Undefined 16-bit codes executed as `NOP` | `riscv-tests` (`rv32mi/illegal`) | `b6e6ceb` |
-| Shift amounts above 31 accepted | `riscv-tests` (`rv32mi/shamt`) | `b6e6ceb` |
-| Undefined function fields of register instructions executed | own decoder test | `b6e6ceb` |
-| `C.LUI` to `x0`, a hint, trapped | architecture tests (version 2.7.4) | `45c1421` |
-| `mepc` bit 0, writes to `minstret`, undefined CSRs and codes, instructions lost at a halt | random programs; directed tests added | `24c4a82` |
-| Misaligned atomics used the aligned address | `amo_misaligned` | `7f83b54` |
-| Reserved bits of `mstatus` and `mie` kept their value | `csr_warl` | `7f83b54` |
-| `mie` was writable | architecture tests (143 of 145) | `ea5b8c7` |
-| `ECALL`, `EBREAK`, `MRET`, `WFI` with register fields executed: 4,092 codes | comparison with Spike, check of all codes | `65ca4b4` |
-| Eight of the eleven 16-bit codes of Zcb executed: 976 codes | comparison with Spike, check of all codes | `65ca4b4` |
-
-## 15. Reproducing the results
+## 14. Reproducing the results
 
 ```bash
 ./run_tests.sh                                  # repository regression

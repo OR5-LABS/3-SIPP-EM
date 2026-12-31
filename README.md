@@ -143,14 +143,14 @@ Sums keep the low 32 bits. Timing: [docs/design-notes.md](docs/design-notes.md#i
 │   ├── three_sipp_em_core.sv   pipeline, custom instructions, CSRs
 │   └── three_sipp_em_soc.sv    minimal SoC wrapper (IMEM, DRAM, tohost)
 ├── shared/
-│   └── three_sipp_esr/rtl/     older 3-SIPP-ESR files; this core uses the package,
-│                               register file, CSR file, compressed-instruction expander
-│                               and immediate generator
+│   ├── three_sipp_esr/rtl/     package, register file, CSR file, compressed-instruction
+│   │                           expander, immediate generator
+│   └── sw/                     linker script, bin2hex.py
 ├── tb/                         testbenches (tb_three_sipp_em, debug, halt, rvfi)
 ├── programs/                   smoke and matrix test programs (assembly)
 ├── tests/                      verdict checking helpers & expected.txt baseline
 ├── sw/directed/                directed test programs
-├── verif/                      architecture tests, random tests, result files
+├── verif/                      architecture tests, random tests
 ├── fpga/arty_bench/            benchmark design for the Arty A7-100T
 └── docs/                       design notes, compact configuration
 ```

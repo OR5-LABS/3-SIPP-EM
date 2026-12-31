@@ -67,9 +67,7 @@ Synthesis only (Vivado 2023.2, `arty_top` at 100 MHz, LUTs of the core), scores 
 
 ## Checks
 
-Default (`COMPACT=0`), at commit `3cdbb26`: the synthesised netlist has the same registers, memories, DSP blocks and
-outputs as commit `a2159d2`, each fed by the same logic (10,448 cells, 2,807 end points compared,
-0 different). 400,000 random instructions in lockstep and all repository tests pass.
+Default (`COMPACT=0`), at commit `3cdbb26`: 400,000 random instructions in lockstep and all repository tests pass.
 
 Compact (`COMPACT=1`), in simulation, at commit `65ca4b4`:
 

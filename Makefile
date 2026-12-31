@@ -5,7 +5,7 @@
 SHELL := /usr/bin/env bash
 PYTHON ?= python3
 
-.PHONY: formal all sim debug rvfi matmul test clean help
+.PHONY: all sim debug rvfi matmul test clean help
 
 all: sim
 
@@ -36,6 +36,3 @@ help:
 	@echo "  make matmul     - Run 4x4 matrix-tile directed test"
 	@echo "  make test       - Run regression test runner against tests/expected.txt"
 	@echo "  make clean      - Remove build and simulation artifacts"
-
-formal:
-	./formal/run_formal.sh
