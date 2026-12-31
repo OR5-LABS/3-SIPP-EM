@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-- **Tested RTL:** commit `65ca4b4`; the RTL of the published version is identical in every line of code
+- **Tested RTL:** commit `65ca4b4`; the published version differs in the ID register `marchid` only, which reads zero
 - **Configurations:** default, and compact (`COMPACT=1`)
 - **Tools:** Verilator 5.036, GCC 14.2.0, Sail RISC-V model 0.17.1, Spike `7d673bd`, Yosys 0.72+120, Vivado 2023.2
 
