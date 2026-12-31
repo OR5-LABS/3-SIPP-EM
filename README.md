@@ -2,130 +2,135 @@
 
 # 3-SIPP-EM
 
+**A 3-stage RV32IMAC core with int8 and int16 dot-product and matrix instructions, for quantised machine-learning kernels**
+
 <p align="center">
-  <img src="https://img.shields.io/badge/ISA-RV32IMAC-2ea44f" alt="ISA"/>
+  <img src="https://img.shields.io/badge/ISA-RV32IMAC-orange" alt="ISA"/>
+  <img src="https://img.shields.io/badge/Pipeline-3--stage%20in--order-purple" alt="Pipeline"/>
   <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.74-0969da" alt="CoreMark/MHz"/>
   <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
   <img src="https://img.shields.io/badge/Artix--7-110%20MHz-0969da" alt="Artix-7 clock"/>
-  <img src="https://img.shields.io/badge/riscv--arch--test-145%2F145-2ea44f" alt="riscv-arch-test"/>
-  <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
-</p>
-
-<p align="center">
-  <a href="#performance">Performance</a> ·
-  <a href="#verification">Verification</a> ·
-  <a href="#build--test">Build &amp; Test</a> ·
-  <a href="tests.md">Test report</a> ·
-  <a href="https://or5.org">or5.org</a> ·
-  <a href="https://www.linkedin.com/company/open-risc-v/">LinkedIn</a>
+  <a href="https://github.com/OR5-LABS/3-SIPP-EM/actions/workflows/ci.yml"><img src="https://github.com/OR5-LABS/3-SIPP-EM/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
+  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn"/></a>
+  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-brightgreen" alt="or5.org"/></a>
 </p>
 
 </div>
 
-**An RV32IMAC core for machine learning at the edge.** 3-SIPP-EM puts int8 and int16 dot products and a 4×4 matrix accumulator directly into a 3-stage in-order pipeline, so quantized inference kernels run without a separate accelerator.
-
----
+![Block diagram of 3-SIPP-EM: three pipeline stages and result register, dot-product units and matrix accumulator](diagram.svg)
 
 ## Overview
 
-| | |
-| :--- | :--- |
-| **ISA** | `RV32IMAC_Zicsr` (with the Zicntr `cycle`/`instret` counters) + Custom ML Dot-Product / Matrix-Tile Extensions |
-| **Microarchitecture** | 3-stage in-order (`F` → `X` → `W`), 128-entry BTB + 256-entry gshare + 8-entry return stack |
-| **Vector / ML** | Fused int8/int16 dot products (`PDOT`/`PDOTA`/`PDOT16`/`PDOT16A`), 4×4 int32 matrix tile (`POPA`/`ACCRD`/`ACCCLR`) |
-| **Privilege Modes** | Machine (M) |
-| **Bus Interfaces** | Native instruction and data ports for synchronous-read memory (address one cycle before data); no wait states, no AXI/AHB bridge |
-| **Debug** | In-core DMI-style registers (`RISCV_DEBUG`): halt, resume, GPR and `dpc` access, EBREAK entry. No JTAG, single-step or memory access |
-| **Target FPGA** | Digilent Arty A7-100T |
+3-SIPP-EM executes dot products and 4×4 matrix accumulation inside its pipeline, next to the standard RV32IMAC instructions. Quantised inference kernels run as ordinary code on one core.
 
----
+|  |  |
+| :--- | :--- |
+| **ISA** | `RV32IMAC_Zicsr_Zifencei`, counters `cycle` and `instret`, custom dot-product and matrix instructions |
+| **Pipeline** | 3 stages in order (`F` → `X` → `W`), 128-entry two-way BTB, 256-entry gshare, 8-entry return stack |
+| **Dot products** | Four int8 or two int16 products per instruction, with or without accumulation |
+| **Matrix unit** | 4×4 accumulators of 32 bits, 16 int8 products per instruction |
+| **Privilege modes** | Machine (M) |
+| **Memory interface** | Separate instruction and data ports for synchronous memory: address in one cycle, data in the next |
+| **Debug** | Register port (`RISCV_DEBUG`): halt, resume, GPR and `dpc` access, `EBREAK` entry |
+| **Target FPGA** | Digilent Arty A7-100T |
 
 ## Features
 
-- **Back-to-back accumulation:** the dot-product and matrix units work in the last stage on forwarded operands, so accumulations chain every cycle
-- **Misaligned loads and stores** complete in hardware as two memory accesses, without a trap; misaligned atomics trap, as the specification requires
-- **Verification port:** RISC-V Formal Interface (RVFI) retirement trace
+- **Accumulation every cycle:** `PDOTA`, `PDOT16A` and `POPA` run back to back, directly after the load of their operands
+- **Branch prediction:** a correctly predicted branch, jump or return costs one cycle, a wrong prediction three
+- **Early-finish divider:** two quotient bits per cycle, small quotients finish sooner
+- **Misaligned loads and stores** complete in hardware as two memory accesses
+- **Event counters:** loads, stores, branches and taken branches in `mhpmcounter3` to `mhpmcounter6`
+- **Verification port:** RVFI trace (`RISCV_FORMAL`)
+- **Two configurations:** default, and compact with the arithmetic of the custom instructions in DSP blocks
 - **Plain SystemVerilog** without proprietary IP
-
----
 
 ## Performance
 
-Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining.
+Measured on the Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0, unmodified EEMBC CoreMark sources.
 
-| Benchmark | Default | at 110 MHz | Compact | at 110 MHz |
+| Benchmark | Default, per MHz | at 110 MHz | Compact, per MHz | at 110 MHz |
 | :--- | :---: | :---: | :---: | :---: |
-| CoreMark, `rv32im` | **3.735 CoreMark/MHz** | 410.9 CoreMark | **3.735 CoreMark/MHz** | 410.9 CoreMark |
-| CoreMark, `rv32imac` | **3.592 CoreMark/MHz** | 395.1 CoreMark | **3.592 CoreMark/MHz** | 395.1 CoreMark |
-| Dhrystone 2.1 | **1.725 DMIPS/MHz** | 189.7 DMIPS | **1.709 DMIPS/MHz** | 188.0 DMIPS |
+| CoreMark, `rv32im` | **3.735** | 410.9 | **3.735** | 410.9 |
+| CoreMark, `rv32imac` | **3.592** | 395.1 | **3.592** | 395.1 |
+| Dhrystone 2.1 | **1.725** | 189.7 DMIPS | **1.709** | 188.0 DMIPS |
 
-Board logs and the steps to reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
+int8 matrix product, 32×32, cycles in simulation, the same in both configurations:
 
----
+| RV32IM code | `PDOTA` | `POPA` |
+| :---: | :---: | :---: |
+| 153,934 | 21,977 (7.0×) | 15,934 (9.7×) |
+
+Benchmark design and commands: [fpga/arty_bench/](fpga/arty_bench/README.md).
 
 ## FPGA Implementation
 
-Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
+The core in the benchmark SoC, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1`.
 
-| | Default | Compact |
+|  | Default | Compact |
 | :--- | :---: | :---: |
 | Clock (timing met) | 110 MHz | 110 MHz |
-| LUTs | 6,396 | **3,587** |
+| LUTs | 6,396 | 3,587 |
 | Registers | 2,568 | 1,542 |
 | DSP blocks | 6 | 26 |
 | Block RAM | 0 | 0 |
 
-The compact configuration has its own guide: [docs/compact.md](docs/compact.md). It maps the matrix and dot-product arithmetic to DSP blocks; the accelerators take the same number of cycles in both configurations.
-
-**Accelerator speed-up** (int8 matrix product, simulation): 153,934 cycles with RV32IM code, 21,977 with `PDOTA` (**7.0×**), 15,934 with `POPA` (**9.7×**).
-
----
+The compact configuration (`COMPACT=1`) has the same instructions: [docs/compact.md](docs/compact.md).
 
 ## Verification
 
 | Method | Result |
 | :--- | :--- |
-| RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **145 / 145** |
-| Random programs compared with Spike and a model of the custom instructions | 28 million instructions, 0 differences |
-| Bounded formal verification (`riscv-formal`) | **78 / 78** checks in each configuration |
+| RISC-V architecture tests (Sail reference) | **145 / 145** in both configurations |
+| Random programs against Spike | 28,000,000 instructions, 0 differences |
+| Bounded formal checks (`riscv-formal`) | **78 / 78** in both configurations |
 | Upstream `riscv-tests` | 76 / 78 |
-| Regression suite | 6 / 6 scripts |
-| Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, both configurations |
+| CoreMark and Dhrystone on the board | validated in both configurations |
 
-Versions, compiler flags, configurations and logs behind each result: [tests.md](tests.md).
+Full report: [tests.md](tests.md).
 
----
+## Getting Started
 
-## Requirements
+### Requirements
 
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
-| **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
-| **Python** | 3.10 or later | Hex image conversion |
-| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
-| **Vivado** | 2023.2 *(optional)* | FPGA builds |
+| Verilator | 5.020 or later | RTL simulation |
+| RISC-V GCC | 13.2 or later, `riscv-none-elf-*` or `riscv64-unknown-elf-*` | Test programs and firmware |
+| Python | 3.10 or later | Memory images |
+| Vivado | 2023.2 | FPGA builds |
 
-Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
+`RISCV_TC=/path/to/toolchain/bin` selects a toolchain that is not on `PATH`.
 
----
-
-## Build & Test
+### Build and test
 
 ```bash
-./build.sh            # smoke test: ALU, dot-product instructions, CSRs
-./run_debug.sh        # in-core debug module self-check + negative control
-./run_directed.sh     # directed tests, including halt/resume stress
-./run_rvfi.sh         # RVFI trace self-check + negative control
-./run_matmul.sh       # 4x4 int8 matrix-tile outer-product accumulate test
-./run_negative.sh     # verify all three deliberate negative controls
-./run_tests.sh        # full regression battery checked against tests/expected.txt
+./build.sh            # smoke test: ALU, multiply, divide, memory, dot products
+./run_debug.sh        # debug port: halt, register access, resume
+./run_directed.sh     # directed tests and halts at random moments
+./run_rvfi.sh         # consistency of the RVFI trace
+./run_matmul.sh       # 4x4 int8 matrix product
+./run_negative.sh     # planted errors must be detected
+./run_tests.sh        # all of the above, compared with tests/expected.txt
+tests/compact.sh      # all of the above on the compact configuration
 ```
 
-`make` runs the smoke test; `make help` lists the shortcuts for the other scripts.
+## Custom Instructions
 
-Every script exits non-zero unless the test prints its `PASS` verdict.
+Opcode custom-0 (`0x0B`), R-type format, `funct7` = 0.
 
----
+| funct3 | Instruction | Operation |
+| :--- | :--- | :--- |
+| 0 | `PDOT` | rd = sum of four signed int8 products of rs1 and rs2 |
+| 1 | `PDOTA` | rd = rd + the same sum |
+| 2 | `PDOT16` | rd = sum of two signed int16 products |
+| 3 | `PDOT16A` | rd = rd + the same sum |
+| 4 | `POPA` | ACC[i][j] += rs1.byte[i] × rs2.byte[j], for i, j = 0 to 3 |
+| 5 | `ACCRD` | rd = ACC[rs1[3:0]], index 4 × i + j |
+| 6 | `ACCCLR` | ACC = 0 |
+
+Sums keep the low 32 bits. Timing: [docs/design-notes.md](docs/design-notes.md#instruction-timing).
 
 ## Repository Layout
 
@@ -138,16 +143,26 @@ Every script exits non-zero unless the test prints its `PASS` verdict.
 │   ├── three_sipp_em_core.sv   pipeline, custom instructions, CSRs
 │   └── three_sipp_em_soc.sv    minimal SoC wrapper (IMEM, DRAM, tohost)
 ├── shared/
-│   └── three_sipp_esr/rtl/     shared leaf cells (ALU, MulDiv, RegFile, CSR, RVC,
-│                               ImmGen, Branch, Decode, PMP)
-├── tb/                         testbenches (tb_three_sipp_em, debug, rvfi)
-├── programs/                   assembly smoke test builders
+│   └── three_sipp_esr/rtl/     older 3-SIPP-ESR files; this core uses the package,
+│                               register file, CSR file, compressed-instruction expander
+│                               and immediate generator
+├── tb/                         testbenches (tb_three_sipp_em, debug, halt, rvfi)
+├── programs/                   smoke and matrix test programs (assembly)
 ├── tests/                      verdict checking helpers & expected.txt baseline
-└── docs/                       design notes & architectural specifications
+├── sw/directed/                directed test programs
+├── verif/                      architecture tests, random tests, result files
+├── fpga/arty_bench/            benchmark design for the Arty A7-100T
+└── docs/                       design notes, compact configuration
 ```
 
----
+## Documentation
+
+- [tests.md](tests.md): all tests and results
+- [docs/design-notes.md](docs/design-notes.md): microarchitecture and instruction timing
+- [docs/compact.md](docs/compact.md): compact configuration and its parameters
+- [verif/README.md](verif/README.md): set-up of the reference tests
+- [fpga/arty_bench/README.md](fpga/arty_bench/README.md): benchmark design for the Arty A7-100T
 
 ## License
 
-Released under the [MIT License](LICENSE) — free for commercial, research, and academic use.
+Released under the [MIT License](LICENSE).

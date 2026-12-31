@@ -126,7 +126,7 @@ module three_sipp_fetch
   end else begin : g_norvc
     assign c_instr32 = 32'd0; assign c_comp = 1'b0; assign c_illegal = 1'b0;
   end endgenerate
-  // 16-bit codes that do not exist here, and those of Zcb, which is not part of this core. They are
+  // Undefined 16-bit codes, those of Zcb among them, are
   // passed on unchanged: the two low bits belong to no 32-bit instruction, so execute traps, and
   // mtval gets the code.
   wire [15:0] h16  = pc[1] ? imem_rdata[31:16] : imem_rdata[15:0];

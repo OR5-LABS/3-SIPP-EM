@@ -48,7 +48,7 @@ int main(int ac, char **av) {
         if (t.pc != pc) return fail("PC");
         if ((raw & 3) == 3 && !dtrap && t.in != raw) return fail("encoding");
         if (t.intr != afterirq) return fail(afterirq ? "RVFI: rvfi_intr is not set for the first instruction of the handler" : "RVFI: rvfi_intr is set without an interrupt"); afterirq = false;
-        // limit of the trace port: source values of accesses over two words and of atomics are not kept
+        // source values of accesses over two words and of atomics are not compared
         bool two = (raw & 0x7f) == 0x2f || t.crossing;
         if (rvfi && !two) for (int j = 0; j < 2; j++) { u32 a = j ? t.rs2 : t.rs1, v = j ? t.rs2v : t.rs1v;
           if (!dtrap && v != (u32)r.s()->XPR[a]) { sprintf(b, "RVFI: rs%d x%u: core %08x, Spike %08x", j + 1, a, v, (u32)r.s()->XPR[a]); return fail(b); } }

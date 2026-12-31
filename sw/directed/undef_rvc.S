@@ -1,4 +1,4 @@
-# 16-bit codes that this core does not have: the eleven codes of Zcb and four reserved ones. Each is
+# Undefined 16-bit codes: the eleven codes of Zcb and four reserved ones. Each is
 # an illegal instruction with the 16-bit code in mtval, and changes neither registers nor memory.
     .section .text.init, "ax"
     .globl _start

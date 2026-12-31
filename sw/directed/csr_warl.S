@@ -1,5 +1,5 @@
 # mstatus keeps implemented bits only and mstatus.MPP is read-only M (11).
-# mie reads 0: this core has no interrupt inputs, so no enable bit is implemented.
+# mie reads 0.
     .macro PASS_FAIL            # a0 = 1 pass, else fail code
     li   t0, 0x20000000
     sw   a0, 0(t0)

@@ -1,5 +1,5 @@
-# three_sipp_em_smoke.S — self-check for the DISTINCT 3-SIPP-EM RV32IM core and its
-# in-pipeline fused dot-product specialty (PDOT / PDOTA, custom-0 opcode 0x0B).
+# three_sipp_em_smoke.S — self-check for the 3-SIPP-EM core and its
+# dot-product instructions (custom-0 opcode 0x0B).
 #
 # Every check branches to `fail` (tohost=2) on mismatch; only if ALL checks
 # pass do we store tohost=1 (PASS). Checks, in order:
@@ -8,7 +8,7 @@
 #   B. M-extension: mul, div, rem (multi-cycle interlock in three_sipp_em_core).
 #   C. Control flow: not-taken and taken branch.
 #   D. Load/store round-trip through DRAM (0x8000_0000).
-#   E. SPECIALTY — fused signed dot-product executed in the EXECUTE datapath:
+#   E. SPECIALTY — signed dot product:
 #      Encoding (custom-0):  .insn r 0x0B, funct3, funct7=0, rd, rs1, rs2
 #        funct3=0  PDOT  rd = sum_{i=0..3} sbyte(rs1)_i * sbyte(rs2)_i
 #        funct3=1  PDOTA rd = rd_old + sum_{i=0..3} sbyte(rs1)_i * sbyte(rs2)_i

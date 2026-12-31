@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build & run the 3-SIPP-EM AI/ML (RV32IM + three_sipp_em_mac) smoke under Verilator.
+# Build & run the 3-SIPP-EM smoke test under Verilator.
 #   ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -18,7 +18,7 @@ mkdir -p sim programs/build build/test-logs
 "$OBJCOPY" -O binary -j .text programs/build/three_sipp_em_smoke.elf programs/build/three_sipp_em_smoke.bin
 python3 shared/sw/bin2hex.py programs/build/three_sipp_em_smoke.bin programs/build/three_sipp_em_smoke.hex
 
-echo "Building 3-SIPP-EM SoC (DISTINCT three_sipp_em_core RV32IM + in-pipeline dot-product MAC)..."
+echo "Building 3-SIPP-EM SoC (three_sipp_em_core with memories)..."
 # 3-SIPP-EM has its OWN pipeline (rtl/three_sipp_em_core.sv); it reuses ONLY the shared
 # leaf cells (pkg/immgen/regfile/rvc/csr) — not three_sipp_esr_core.
 build_sim sim/tb_three_sipp_em \
@@ -28,7 +28,7 @@ build_sim sim/tb_three_sipp_em \
   "$G/three_sipp_esr_csr.sv" \
   rtl/three_sipp_fetch.sv rtl/three_sipp_div.sv rtl/three_sipp_alu.sv rtl/three_sipp_em_core.sv rtl/three_sipp_em_soc.sv tb/tb_three_sipp_em.sv
 
-echo "Running 3-SIPP-EM AI/ML smoke..."
+echo "Running 3-SIPP-EM smoke..."
 LOG=build/test-logs/build.sim.log
 run_sim "$LOG" sim/tb_three_sipp_em +IMEM="$(pwd)/programs/build/three_sipp_em_smoke.hex"
 expect_pass "$LOG" '\[TB\] PASS'

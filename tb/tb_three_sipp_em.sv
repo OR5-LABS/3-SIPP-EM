@@ -1,5 +1,5 @@
-// tb_three_sipp_em.sv — smoke testbench for the 3-SIPP-EM AI/ML SoC (RV32IM + three_sipp_em_mac).
-//   vvp sim/tb_three_sipp_em +IMEM=programs/build/three_sipp_em_smoke.hex
+// tb_three_sipp_em.sv — smoke testbench for the 3-SIPP-EM SoC.
+//   sim/tb_three_sipp_em +IMEM=programs/build/three_sipp_em_smoke.hex
 // tohost == 1 -> PASS, else FAIL.
 `timescale 1ns/1ps
 module tb_three_sipp_em;

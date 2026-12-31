@@ -1,6 +1,6 @@
 // ============================================================================
 // tb_three_sipp_em_rvfi.sv — self-checking RVFI testbench for the 3-stage 3-SIPP-EM core.
-//   iverilog -g2012 -DRISCV_FORMAL ... ; vvp sim/tb_three_sipp_em_rvfi +IMEM=<hex>
+//   built by run_rvfi.sh with -DRISCV_FORMAL; sim/tb_three_sipp_em_rvfi +IMEM=<hex>
 //
 // 3-SIPP-EM retires <=1 instr/cycle (in-order 3-stage), so a single RVFI channel
 // is exact. This TB references the core's RVFI port hierarchically

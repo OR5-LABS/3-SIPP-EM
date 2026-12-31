@@ -1,11 +1,8 @@
 // ============================================================================
-// three_sipp_em_soc.sv — "3-SIPP-EM" (wisdom / insight): the OR5 AI/ML class core.
+// three_sipp_em_soc.sv — small SoC around 3-SIPP-EM for simulation.
 //
-// This top-level instantiates the DISTINCT three_sipp_em_core (a from-scratch 3-stage
-// RV32IM pipeline — it does NOT wrap three_sipp_esr_core) and provides plain memories
-// plus a tohost latch. The ML specialty is NOT an MMIO peripheral: the fused
-// signed dot-product / MAC instructions (PDOT / PDOTA, custom-0 opcode 0x0B)
-// are decoded and executed inside three_sipp_em_core's own execute datapath.
+// three_sipp_em_core (RV32IMAC, 3 stages) with plain memories and a tohost latch.
+// The dot-product and matrix instructions are part of the core, not a peripheral.
 //
 // Address map (family-consistent):
 //   IMEM @0 · tohost @0x2000_0000 · DRAM @0x8000_0000
@@ -49,7 +46,7 @@ module three_sipp_em_soc
     dmem_be   <= core_dbe;   dmem_re   <= core_dre && !rst; dmem_we <= core_dwe && !rst;
   end
 
-  // ---- DISTINCT 3-SIPP-EM RV32IM core (own pipeline + dot-product MAC path) ----
+  // ---- 3-SIPP-EM core ----
   three_sipp_em_core u_core (
     .clk(clk), .rst(rst),
     .imem_addr(core_iaddr), .imem_rdata(imem_rdata),

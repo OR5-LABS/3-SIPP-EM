@@ -1,4 +1,4 @@
-// Verification top: 3-SIPP-EM with its memory ports, interrupts and RVFI trace exposed.
+// Verification top: 3-SIPP-EM with its memory ports and RVFI trace exposed.
 // The memory and devices are modelled in vtop.cpp.
 module vtop #(
   parameter logic [31:0] RESET_PC = 32'h8000_0000
@@ -16,7 +16,7 @@ module vtop #(
 );
   // The fetch unit has no enable output: while it waits it presents the same address again.
   assign imem_en = 1'b1;
-  // This core has no interrupt inputs.
+  // The interrupt lines of the test devices end here.
   wire unused_irq = irq_timer | irq_soft | irq_ext;
   three_sipp_em_core #(.RESET_PC(RESET_PC)) u_core (
     .clk, .rst, .imem_addr, .imem_rdata, .dmem_addr, .dmem_re, .dmem_we, .dmem_be, .dmem_wdata, .dmem_rdata,

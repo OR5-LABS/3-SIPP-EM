@@ -1,5 +1,5 @@
 # ============================================================================
-# 3-SIPP-EM Top-Level Makefile (matching 3-SIPP-ES structure)
+# 3-SIPP-EM Makefile: shortcuts for the test scripts
 # ============================================================================
 
 SHELL := /usr/bin/env bash
@@ -30,7 +30,7 @@ clean:
 help:
 	@echo "3-SIPP-EM Build System"
 	@echo "Targets:"
-	@echo "  make sim        - Run baseline AI/ML smoke test in Verilator"
+	@echo "  make sim        - Run smoke test in Verilator"
 	@echo "  make debug      - Run RISC-V Debug-Module check (positive + negative)"
 	@echo "  make rvfi       - Run RISC-V Formal Interface check (positive + negative)"
 	@echo "  make matmul     - Run 4x4 matrix-tile directed test"

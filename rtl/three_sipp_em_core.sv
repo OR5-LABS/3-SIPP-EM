@@ -19,7 +19,7 @@
 // These units sit in W and take their operands from a W bypass, so they never wait for
 // a preceding load or multiply, and accumulations chain through rd every cycle.
 //
-// Machine mode only; no interrupt inputs.
+// Machine mode.
 // ============================================================================
 `include "three_sipp_esr_pkg.sv"
 
@@ -355,7 +355,7 @@ module three_sipp_em_core
   three_sipp_esr_csr #(
     .MISA_VAL((32'b01 << 30) | (1 << 0) /*A*/ | (1 << 2) /*C*/ | (1 << 8) /*I*/ |
               (1 << 12) /*M*/ | (1 << 23) /*X*/),
-    .MIE_MASK(32'h0)                   // no interrupt inputs
+    .MIE_MASK(32'h0)                   // mie reads zero
   ) u_csr (
     .clk, .rst, .csr_addr(csr_num), .csr_rdata(csr_rnow),
     .csr_we(x_commit && csr_wen), .csr_wdata,
@@ -722,8 +722,7 @@ module three_sipp_em_core
   // ==========================================================================
   // RVFI: one instruction per retirement, all fields describe the instruction in B.
   // Registers an instruction does not read are reported as x0. Accesses that cross a
-  // word report their first word; atomics report no memory access (both are limits of
-  // this trace, not of the core).
+  // word report their first word; atomics report the register write, with empty memory masks.
   // ==========================================================================
   logic [63:0]     order_q;
   logic [4:0]      w_rs1a, w_rs2a;

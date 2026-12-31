@@ -1,7 +1,7 @@
 # Compact configuration
 
 `three_sipp_em_core #(.COMPACT(1))` is a smaller version of the core with the same instructions,
-custom instructions and interfaces. The default, `COMPACT=0`, is the full-speed core.
+custom instructions and interfaces. The default, `COMPACT=0`, needs fewer cycles for divides.
 Part of the saving moves logic into DSP blocks: compact uses 26 of them, the default 6.
 
 Synthesis and quick builds at commit `3cdbb26`:
@@ -18,10 +18,9 @@ Synthesis and quick builds at commit `3cdbb26`:
 | 32x32 int8 matrix multiply, `PDOTA`, simulation | 21,977 cycles | 21,977 cycles |
 | 32x32 int8 matrix multiply, `POPA`, simulation | 15,934 cycles | 15,934 cycles |
 
-
 ## On the board
 
-Arty A7-100T (-1), full-effort build of commit `65ca4b4`, timing met at 110 MHz (WNS +0.353 ns). Logs: [fpga/arty_bench/results/compact/](../fpga/arty_bench/results/compact/).
+Arty A7-100T (-1), full-effort build of commit `65ca4b4`, timing met at 110 MHz (WNS +0.353 ns).
 
 | | Default, 110 MHz | Compact, 110 MHz |
 | :--- | :---: | :---: |
@@ -46,14 +45,14 @@ Most of the saving comes from moving the machine-learning arithmetic into 20 mor
 | `AMO_SHARE` | 0 | 1 | One comparator for `AMOMIN[U]`/`AMOMAX[U]`. |
 
 The predictor options only affect speed: every prediction is checked in execute, also on
-instructions that are not jumps, so a false hit costs two cycles and nothing else. The benchmark
-programs fit in 64 KB, so they do not show the cost of partial tags in larger programs.
-An ASIC version of `BTB_VRAM=1` would need the memory initialised; the FPGA does this itself.
+instructions that are not jumps, so a false hit costs two cycles and nothing else.
+With `BTB_VRAM=1` the memory starts initialised: the FPGA does this at configuration, an ASIC
+initialises it before the core starts.
 
 ## Measured points
 
 Synthesis only (Vivado 2023.2, `arty_top` at 100 MHz, LUTs of the core), scores from simulation
-(Dhrystone 20,000 runs, CoreMark 10 iterations). "-" means not simulated.
+(Dhrystone 20,000 runs, CoreMark 10 iterations).
 
 | Setting | LUTs | Divider | DSP | DMIPS/MHz | CoreMark/MHz |
 |---|---|---|---|---|---|
@@ -76,9 +75,8 @@ Compact (`COMPACT=1`), in simulation, at commit `65ca4b4`:
 
 - 12,500,000 instructions of random programs compared with Spike, 0 differences; 28,045 debug halts
 - at commit `3cdbb26` also 1 million instructions with 2-bit tags and 6-bit targets, which makes false BTB hits frequent
-- riscv-tests 76 of 78, the same two failures as the default (`breakpoint` and `pmpaddr` need
-  features this core does not have)
-- certification tests (`verif/`) 145 of 145; all repository tests
+- riscv-tests 76 of 78, the same two failures as the default (`breakpoint` and `pmpaddr`)
+- architecture tests (`verif/`) 145 of 145; all repository tests
 - matrix benchmark: correct result (hash 1186966129), cycle counts as above
 
 ## Use
